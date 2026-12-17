@@ -854,7 +854,6 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
         row.pop("_short_momentum", None)
 
         results.append(row)
-        results.append(row)
 
 
 
