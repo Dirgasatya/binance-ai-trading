@@ -729,6 +729,7 @@ def okx_analyze_candles(df):
     else:
         direction = "WAIT"
 
+    
     return {
         "price": last_price,
         "rsi": last_rsi,
@@ -736,8 +737,14 @@ def okx_analyze_candles(df):
         "long_points": long_points,
         "short_points": short_points,
         "volume_ratio": volume_ratio,
-        "momentum_pct": momentum_pct
+        "momentum_pct": momentum_pct,
+        "atr": last_atr,
+        "entry": entry_price,
+        "stop_loss": stop_loss,
+        "take_profit_1": take_profit_1,
+        "take_profit_2": take_profit_2
     }
+
 
 if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
              use_container_width=True):
