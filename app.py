@@ -761,23 +761,7 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
             )
 
         
-        long_score = round(row["_long_points"] / 9 * 100)
-        short_score = round(row["_short_points"] / 9 * 100)
-
-        row["Skor LONG"] = long_score
-        row["Skor SHORT"] = short_score
-
         
-votes = [
-    row["15 Menit"],
-    row["30 Menit"],
-    row["1 Jam"]
-]
-
-long_votes = votes.count("LONG")
-short_votes = votes.count("SHORT")
-
-
         votes = [
             row["15 Menit"],
             row["30 Menit"],
@@ -815,6 +799,9 @@ short_votes = votes.count("SHORT")
 
         del row["_long_points"]
         del row["_short_points"]
+
+        results.append(row)
+
 
         results.append(row)
 
