@@ -637,6 +637,7 @@ def okx_get_candles(symbol, timeframe):
     return df
 
 
+
 def okx_analyze_candles(df):
     close = df["close"]
 
@@ -671,29 +672,38 @@ def okx_analyze_candles(df):
     last_rsi = float(rsi.iloc[-1])
     last_macd = float(macd_hist.iloc[-1])
 
-    if (
-        last_ema9 > last_ema21
-        and last_rsi > 50
-        and last_macd > 0
-    ):
+    long_points = 0
+    short_points = 0
+
+    if last_ema9 > last_ema21:
+        long_points += 1
+    elif last_ema9 < last_ema21:
+        short_points += 1
+
+    if last_rsi > 50:
+        long_points += 1
+    elif last_rsi < 50:
+        short_points += 1
+
+    if last_macd > 0:
+        long_points += 1
+    elif last_macd < 0:
+        short_points += 1
+
+    if long_points == 3:
         direction = "LONG"
-
-    elif (
-        last_ema9 < last_ema21
-        and last_rsi < 50
-        and last_macd < 0
-    ):
+    elif short_points == 3:
         direction = "SHORT"
-
     else:
         direction = "WAIT"
 
     return {
         "price": last_price,
         "rsi": last_rsi,
-        "direction": direction
+        "direction": direction,
+        "long_points": long_points,
+        "short_points": short_points
     }
-
 
 if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
              use_container_width=True):
