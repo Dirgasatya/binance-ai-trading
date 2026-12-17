@@ -761,25 +761,25 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
             )
 
         
-long_score = round(row["_long_points"] / 9 * 100)
-short_score = round(row["_short_points"] / 9 * 100)
+        long_score = round(row["_long_points"] / 9 * 100)
+        short_score = round(row["_short_points"] / 9 * 100)
 
-row["Skor LONG"] = long_score
-row["Skor SHORT"] = short_score
+        row["Skor LONG"] = long_score
+        row["Skor SHORT"] = short_score
 
-if long_score >= 67 and long_score - short_score >= 20:
-    row["Sinyal"] = "LONG"
+        if long_score >= 67 and long_score - short_score >= 20:
+            row["Sinyal"] = "LONG"
 
-elif short_score >= 67 and short_score - long_score >= 20:
-    row["Sinyal"] = "SHORT"
+        elif short_score >= 67 and short_score - long_score >= 20:
+            row["Sinyal"] = "SHORT"
 
-else:
-    row["Sinyal"] = "WAIT"
+        else:
+            row["Sinyal"] = "WAIT"
 
-row["Kekuatan Sinyal"] = max(long_score, short_score)
+        row["Kekuatan Sinyal"] = max(long_score, short_score)
 
-del row["_long_points"]
-del row["_short_points"]
+        del row["_long_points"]
+        del row["_short_points"]
 
 
         results.append(row)
@@ -788,10 +788,10 @@ del row["_short_points"]
     status.empty()
 
     df_scanner = pd.DataFrame(results)
-df_scanner = df_scanner.sort_values(
-    "Kekuatan Sinyal",
-    ascending=False
-)
+    df_scanner = df_scanner.sort_values(
+        "Kekuatan Sinyal",
+        ascending=False
+    )
 
     st.success("Pemindaian OKX LIVE selesai")
 
