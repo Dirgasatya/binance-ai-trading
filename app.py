@@ -698,6 +698,34 @@ def okx_get_top_100_symbols():
 
 
 
+def okx_get_live_prices(symbols):
+    url = "https://www.okx.com/api/v5/market/tickers"
+
+    response = requests.get(
+        url,
+        params={"instType": "SWAP"},
+        timeout=20
+    )
+    response.raise_for_status()
+
+    result = response.json()
+
+    if result.get("code") != "0":
+        raise Exception(result.get("msg", "Gagal mengambil harga live OKX"))
+
+    prices = {}
+
+    for item in result.get("data", []):
+        symbol = item.get("instId")
+
+        if symbol in symbols:
+            try:
+                prices[symbol] = float(item["last"])
+            except (TypeError, ValueError, KeyError):
+                continue
+
+    return prices
+
 def okx_analyze_candles(df):
 
     close = df["close"]
@@ -827,6 +855,7 @@ def okx_analyze_candles(df):
 
 
 
+
 if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
              use_container_width=True):
 
@@ -843,12 +872,15 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
             st.error("Tidak ditemukan kontrak OKX USDT-SWAP.")
             st.stop()
 
+        # Ambil harga live seluruh koin dalam satu permintaan
+        live_prices = okx_get_live_prices(OKX_SYMBOLS)
+
         st.success(
-            f"Berhasil mengambil {len(OKX_SYMBOLS)} koin teratas OKX."
+            f"Berhasil mengambil {len(OKX_SYMBOLS)} koin OKX."
         )
 
     except Exception as e:
-        st.error(f"Gagal mengambil daftar Top 100 OKX: {e}")
+        st.error(f"Gagal mengambil data OKX: {e}")
         st.stop()
 
     total_tasks = len(OKX_SYMBOLS) * len(OKX_TIMEFRAMES)
@@ -867,6 +899,7 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
             "TP1": None,
             "TP2": None,
             "Risk/Reward": None,
+            "Status Entry": "BELUM ADA SINYAL",
             "_long_points": 0,
             "_short_points": 0,
             "_long_volume": 0,
@@ -895,13 +928,10 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
                 row["_long_points"] += analysis["long_points"]
                 row["_short_points"] += analysis["short_points"]
 
-                if row["Harga"] is None:
-                    row["Harga"] = analysis["price"]
-
                 if timeframe == "15m":
                     row["15 Menit"] = analysis["direction"]
                     row["RSI 15m"] = round(analysis["rsi"], 2)
-                    row["_entry_price"] = analysis["price"]
+                    row["_candle_entry"] = analysis["price"]
                     row["_atr_15m"] = analysis["atr"]
 
                 elif timeframe == "30m":
@@ -915,8 +945,11 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
 
             completed += 1
             progress.progress(completed / total_tasks)
-            status.write(f"Menganalisis {symbol} - {timeframe}")
+            status.write(
+                f"Menganalisis {symbol} - {timeframe}"
+            )
 
+        # Hitung konfirmasi timeframe
         votes = [
             row["15 Menit"],
             row["30 Menit"],
@@ -932,6 +965,7 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
         row["Skor LONG"] = long_score
         row["Skor SHORT"] = short_score
 
+        # FILTER KONFIRMASI ASLI - TIDAK DIUBAH
         if (
             long_votes >= 2
             and long_score >= 67
@@ -953,27 +987,78 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
         else:
             row["Sinyal"] = "WAIT"
 
-        row["Kesesuaian TF"] = f"{max(long_votes, short_votes)}/3"
-        row["Kekuatan Sinyal"] = max(long_score, short_score)
+        row["Kesesuaian TF"] = (
+            f"{max(long_votes, short_votes)}/3"
+        )
 
-        entry = row.get("_entry_price", 0)
+        row["Kekuatan Sinyal"] = max(
+            long_score, short_score
+        )
+
+        # HARGA LIVE TERBARU
+        live_price = live_prices.get(symbol)
+        candle_entry = row.get("_candle_entry", 0)
         atr_value = row.get("_atr_15m", 0)
 
-        if row["Sinyal"] == "LONG" and atr_value > 0:
-            risk = atr_value * 1.5
-            row["Entry"] = round(entry, 8)
-            row["Stop Loss"] = round(entry - risk, 8)
-            row["TP1"] = round(entry + (risk * 1.5), 8)
-            row["TP2"] = round(entry + (risk * 2), 8)
-            row["Risk/Reward"] = "1:2"
+        if live_price is not None:
+            row["Harga"] = live_price
 
-        elif row["Sinyal"] == "SHORT" and atr_value > 0:
-            risk = atr_value * 1.5
-            row["Entry"] = round(entry, 8)
-            row["Stop Loss"] = round(entry + risk, 8)
-            row["TP1"] = round(entry - (risk * 1.5), 8)
-            row["TP2"] = round(entry - (risk * 2), 8)
-            row["Risk/Reward"] = "1:2"
+        # ENTRY, SL DAN TP BALANCED
+        if row["Sinyal"] in ["LONG", "SHORT"]:
+
+            if (
+                live_price is None
+                or candle_entry <= 0
+                or atr_value <= 0
+            ):
+                row["Status Entry"] = "DATA HARGA TIDAK TERSEDIA"
+
+            else:
+                # Hindari mengejar harga yang sudah bergerak jauh
+                price_distance = abs(
+                    live_price - candle_entry
+                )
+
+                if price_distance > atr_value * 0.75:
+
+                    row["Status Entry"] = "TUNGGU HARGA"
+
+                else:
+                    entry = live_price
+                    risk = atr_value * 1.8
+
+                    row["Entry"] = round(entry, 10)
+
+                    if row["Sinyal"] == "LONG":
+
+                        row["Stop Loss"] = round(
+                            entry - risk, 10
+                        )
+
+                        row["TP1"] = round(
+                            entry + (risk * 1.5), 10
+                        )
+
+                        row["TP2"] = round(
+                            entry + (risk * 2), 10
+                        )
+
+                    elif row["Sinyal"] == "SHORT":
+
+                        row["Stop Loss"] = round(
+                            entry + risk, 10
+                        )
+
+                        row["TP1"] = round(
+                            entry - (risk * 1.5), 10
+                        )
+
+                        row["TP2"] = round(
+                            entry - (risk * 2), 10
+                        )
+
+                    row["Risk/Reward"] = "1:2"
+                    row["Status Entry"] = "SIAP DIPANTAU"
 
         row["Konfirmasi Volume"] = (
             f'{row["_long_volume"]}/3 LONG | '
@@ -985,20 +1070,23 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
             f'{row["_short_momentum"]}/3 SHORT'
         )
 
+        # Hapus kolom internal
         row.pop("_long_points", None)
         row.pop("_short_points", None)
         row.pop("_long_volume", None)
         row.pop("_short_volume", None)
         row.pop("_long_momentum", None)
         row.pop("_short_momentum", None)
+        row.pop("_candle_entry", None)
+        row.pop("_atr_15m", None)
 
         results.append(row)
-
 
     progress.empty()
     status.empty()
 
     df_scanner = pd.DataFrame(results)
+
     df_scanner = df_scanner.sort_values(
         "Kekuatan Sinyal",
         ascending=False
@@ -1006,20 +1094,45 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
 
     st.success("Pemindaian OKX LIVE selesai")
 
+    # Tampilkan seluruh hasil scan
+    st.subheader("HASIL SCAN 100 KOIN")
+
     st.dataframe(
         df_scanner,
         use_container_width=True,
         hide_index=True
     )
 
+    # Maksimal 10 sinyal yang lolos filter
+    confirmed = df_scanner[
+        (df_scanner["Sinyal"].isin(["LONG", "SHORT"])) &
+        (df_scanner["Status Entry"] == "SIAP DIPANTAU")
+    ].nlargest(10, "Kekuatan Sinyal")
+
+    st.subheader("10 SINYAL TERKONFIRMASI")
+
+    if not confirmed.empty:
+        st.dataframe(
+            confirmed,
+            use_container_width=True,
+            hide_index=True
+        )
+    else:
+        st.info(
+            "Belum ada sinyal yang memenuhi seluruh filter "
+            "dan kondisi harga entry. Tidak ada sinyal yang dipaksakan."
+        )
+
     if errors:
-        with st.expander("Detail data yang gagal diambil"):
+        with st.expander(
+            f"Detail data yang gagal diambil ({len(errors)})"
+        ):
             for error in errors:
                 st.write(error)
 
     st.warning(
-        "Sinyal berdasarkan indikator teknikal candle yang sudah selesai. "
-        "Kesesuaian timeframe bukan probabilitas profit. "
-        "Gunakan WAIT jika arah belum selaras dan jangan langsung "
-        "menganggap LONG atau SHORT sebagai rekomendasi transaksi."
+        "Harga Entry menggunakan ticker live saat awal pemindaian. "
+        "Harga dapat berubah sebelum transaksi dilakukan. "
+        "Periksa kembali harga dan risiko secara manual. "
+        "Sinyal bukan jaminan profit."
     )
