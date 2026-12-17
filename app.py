@@ -888,6 +888,26 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
 
         row["Kesesuaian TF"] = f"{max(long_votes, short_votes)}/3"
         row["Kekuatan Sinyal"] = max(long_score, short_score)
+        
+        entry = row.get("_entry_price", 0)
+        atr_value = row.get("_atr_15m", 0)
+
+        if row["Sinyal"] == "LONG" and atr_value > 0:
+            risk = atr_value * 1.5
+            row["Entry"] = round(entry, 8)
+            row["Stop Loss"] = round(entry - risk, 8)
+            row["TP1"] = round(entry + (risk * 1.5), 8)
+            row["TP2"] = round(entry + (risk * 2), 8)
+            row["Risk/Reward"] = "1:2"
+
+        elif row["Sinyal"] == "SHORT" and atr_value > 0:
+            risk = atr_value * 1.5
+            row["Entry"] = round(entry, 8)
+            row["Stop Loss"] = round(entry + risk, 8)
+            row["TP1"] = round(entry - (risk * 1.5), 8)
+            row["TP2"] = round(entry - (risk * 2), 8)
+            row["Risk/Reward"] = "1:2"
+
 
         
         row.pop("_long_points", None)
