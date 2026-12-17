@@ -134,41 +134,67 @@ def get_months(n):
     end=now.to_period("M").to_timestamp().tz_localize("UTC")-pd.Timedelta(days=1)
     return [(end - pd.DateOffset(months=i)).strftime("%Y-%m") for i in reversed(range(n))]
 
+
 def build_data(symbols, months, threshold, progress):
-    frames=[]; tasks=[(s,m) for s in symbols for m in months]; done=0; missing=[]
+    frames = []
+    tasks = [(s, m) for s in symbols for m in months]
+    done = 0
+    missing = []
+
     with ThreadPoolExecutor(max_workers=5) as pool:
-        futures={pool.submit(download_month,s,m):(s,m) for s,m in tasks}
+        futures = {
+            pool.submit(download_month, s, m): (s, m)
+            for s, m in tasks
+        }
+
         for fut in as_completed(futures):
-            s,m=futures[fut]; done+=1
+            s, m = futures[fut]
+            done += 1
+
             try:
-                df,err=fut.result()
+                df, err = fut.result()
+
                 if df is not None and len(df):
-                    
-feat = make_features(df)
-part = feat.copy()
-part["timestamp"] = df["timestamp"].values
-part["symbol"] = s
+                    feat = make_features(df)
+                    part = feat.copy()
+                    part["timestamp"] = df["timestamp"].values
+                    part["symbol"] = s
 
-close_price = df["close"].astype(float)
+                    close_price = df["close"].astype(float)
 
-for label, steps in HORIZONS.items():
-    future_ret = close_price.shift(-steps) / close_price - 1
+                    for label, steps in HORIZONS.items():
+                        future_ret = close_price.shift(-steps) / close_price - 1
+                        part["y_" + label] = np.where(
+                            future_ret >= threshold,
+                            1,
+                            np.where(future_ret <= -threshold, -1, 0)
+                        )
 
-    part["y_" + label] = np.where(
-        future_ret >= threshold,
-        1,
-        np.where(future_ret <= -threshold, -1, 0)
-    )
+                    part = part.dropna(subset=FEATURES)
 
-part = part.dropna(subset=FEATURES)
+                    if len(part):
+                        frames.append(part)
 
-                    if len(part): frames.append(part)
-                elif err: missing.append(err)
-            except Exception as e: missing.append(f"{s} {m}: {e}")
-            progress(done/len(tasks), f"Mengambil arsip {s} {m} ({done}/{len(tasks)})")
-    if not frames: return pd.DataFrame(), missing
-    data=pd.concat(frames,ignore_index=True).sort_values("timestamp")
-    return data,missing
+                elif err:
+                    missing.append(f"{s} {m}: {err}")
+
+            except Exception as e:
+                missing.append(f"{s} {m}: {type(e).__name__}: {e}")
+
+            progress(
+                done / len(tasks),
+                f"Mengambil arsip {s} {m} ({done}/{len(tasks)})"
+            )
+
+    if not frames:
+        return pd.DataFrame(), missing
+
+    data = pd.concat(frames, ignore_index=True)
+    data = data.sort_values("timestamp")
+
+    return data, missing
+
+
 
 def train_models(data):
     models,reports={},{}
