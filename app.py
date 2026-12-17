@@ -797,20 +797,13 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
         row["Kesesuaian TF"] = f"{max(long_votes, short_votes)}/3"
         row["Kekuatan Sinyal"] = max(long_score, short_score)
 
-        del row["_long_points"]
-        del row["_short_points"]
+        
+        row.pop("_long_points", None)
+        row.pop("_short_points", None)
 
         results.append(row)
 
 
-        results.append(row)
-
-
-        del row["_long_points"]
-        del row["_short_points"]
-
-
-        results.append(row)
 
     progress.empty()
     status.empty()
