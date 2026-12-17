@@ -565,3 +565,231 @@ if st.button("AMBIL HARGA LIVE 10 KOIN", type="primary"):
     except Exception as e:
         st.error("Terjadi kesalahan mengambil harga live.")
         st.code(str(e))
+        
+# ===== OKX LIVE TRADING SCANNER =====
+st.divider()
+st.subheader("AI TRADING SCANNER - OKX LIVE")
+
+OKX_SYMBOLS = [
+    "BTC-USDT-SWAP",
+    "ETH-USDT-SWAP",
+    "SOL-USDT-SWAP",
+    "XRP-USDT-SWAP",
+    "DOGE-USDT-SWAP",
+    "BNB-USDT-SWAP",
+    "ADA-USDT-SWAP",
+    "LINK-USDT-SWAP",
+    "AVAX-USDT-SWAP",
+    "LTC-USDT-SWAP"
+]
+
+OKX_TIMEFRAMES = ["15m", "30m", "1H"]
+
+
+def okx_get_candles(symbol, timeframe):
+    url = "https://www.okx.com/api/v5/market/candles"
+
+    response = requests.get(
+        url,
+        params={
+            "instId": symbol,
+            "bar": timeframe,
+            "limit": "100"
+        },
+        timeout=20
+    )
+
+    result = response.json()
+
+    if response.status_code != 200 or result.get("code") != "0":
+        raise Exception(result.get("msg", "Gagal mengambil candle OKX"))
+
+    data = result.get("data", [])
+
+    if not data:
+        raise Exception("Data candle kosong")
+
+    df = pd.DataFrame(
+        data,
+        columns=[
+            "timestamp", "open", "high", "low",
+            "close", "volume", "vol_currency",
+            "vol_quote", "confirm"
+        ]
+    )
+
+    # Hanya gunakan candle yang sudah selesai
+    df = df[df["confirm"] == "1"].copy()
+
+    for col in ["open", "high", "low", "close", "volume"]:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+
+    df["timestamp"] = pd.to_numeric(
+        df["timestamp"], errors="coerce"
+    )
+
+    df = df.dropna(subset=["close"])
+    df = df.sort_values("timestamp").reset_index(drop=True)
+
+    if len(df) < 30:
+        raise Exception("Candle selesai kurang dari 30")
+
+    return df
+
+
+def okx_analyze_candles(df):
+    close = df["close"]
+
+    ema9 = close.ewm(span=9, adjust=False).mean()
+    ema21 = close.ewm(span=21, adjust=False).mean()
+
+    delta = close.diff()
+    gain = delta.clip(lower=0)
+    loss = -delta.clip(upper=0)
+
+    avg_gain = gain.ewm(
+        alpha=1/14, adjust=False, min_periods=14
+    ).mean()
+
+    avg_loss = loss.ewm(
+        alpha=1/14, adjust=False, min_periods=14
+    ).mean()
+
+    rs = avg_gain / avg_loss.replace(0, float("nan"))
+    rsi = 100 - (100 / (1 + rs))
+
+    ema12 = close.ewm(span=12, adjust=False).mean()
+    ema26 = close.ewm(span=26, adjust=False).mean()
+
+    macd = ema12 - ema26
+    signal = macd.ewm(span=9, adjust=False).mean()
+    macd_hist = macd - signal
+
+    last_price = float(close.iloc[-1])
+    last_ema9 = float(ema9.iloc[-1])
+    last_ema21 = float(ema21.iloc[-1])
+    last_rsi = float(rsi.iloc[-1])
+    last_macd = float(macd_hist.iloc[-1])
+
+    if (
+        last_ema9 > last_ema21
+        and last_rsi > 50
+        and last_macd > 0
+    ):
+        direction = "LONG"
+
+    elif (
+        last_ema9 < last_ema21
+        and last_rsi < 50
+        and last_macd < 0
+    ):
+        direction = "SHORT"
+
+    else:
+        direction = "WAIT"
+
+    return {
+        "price": last_price,
+        "rsi": last_rsi,
+        "direction": direction
+    }
+
+
+if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
+             use_container_width=True):
+
+    results = []
+    errors = []
+
+    progress = st.progress(0)
+    status = st.empty()
+
+    total_tasks = len(OKX_SYMBOLS) * len(OKX_TIMEFRAMES)
+    completed = 0
+
+    for symbol in OKX_SYMBOLS:
+
+        row = {
+            "Koin": symbol,
+            "Harga": None,
+            "15 Menit": "ERROR",
+            "30 Menit": "ERROR",
+            "1 Jam": "ERROR"
+        }
+
+        for timeframe in OKX_TIMEFRAMES:
+
+            try:
+                candles = okx_get_candles(symbol, timeframe)
+                analysis = okx_analyze_candles(candles)
+
+                if row["Harga"] is None:
+                    row["Harga"] = analysis["price"]
+
+                if timeframe == "15m":
+                    row["15 Menit"] = analysis["direction"]
+                    row["RSI 15m"] = round(analysis["rsi"], 2)
+
+                elif timeframe == "30m":
+                    row["30 Menit"] = analysis["direction"]
+
+                elif timeframe == "1H":
+                    row["1 Jam"] = analysis["direction"]
+
+            except Exception as e:
+                errors.append(f"{symbol} {timeframe}: {str(e)}")
+
+            completed += 1
+            progress.progress(completed / total_tasks)
+            status.write(
+                f"Menganalisis {symbol} - {timeframe}"
+            )
+
+        votes = [
+            row["15 Menit"],
+            row["30 Menit"],
+            row["1 Jam"]
+        ]
+
+        long_votes = votes.count("LONG")
+        short_votes = votes.count("SHORT")
+
+        if long_votes >= 2 and short_votes == 0:
+            row["Sinyal"] = "LONG"
+
+        elif short_votes >= 2 and long_votes == 0:
+            row["Sinyal"] = "SHORT"
+
+        else:
+            row["Sinyal"] = "WAIT"
+
+        row["Kesesuaian TF"] = (
+            f"{max(long_votes, short_votes)}/3"
+        )
+
+        results.append(row)
+
+    progress.empty()
+    status.empty()
+
+    df_scanner = pd.DataFrame(results)
+
+    st.success("Pemindaian OKX LIVE selesai")
+
+    st.dataframe(
+        df_scanner,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    if errors:
+        with st.expander("Detail data yang gagal diambil"):
+            for error in errors:
+                st.write(error)
+
+    st.warning(
+        "Sinyal berdasarkan indikator teknikal candle yang sudah selesai. "
+        "Kesesuaian timeframe bukan probabilitas profit. "
+        "Gunakan WAIT jika arah belum selaras dan jangan langsung "
+        "menganggap LONG atau SHORT sebagai rekomendasi transaksi."
+    )
