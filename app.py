@@ -635,9 +635,17 @@ def okx_get_candles(symbol, timeframe):
         raise Exception("Candle selesai kurang dari 30")
 
     return df
+def okx_get_candles(symbol, timeframe):
+    # isi fungsi candle
+    return df
 
 
+def okx_get_top_100_symbols():
+    # isi fungsi 100 koin
 
+
+def okx_analyze_candles(df):
+    # isi fungsi analisis
 def okx_analyze_candles(df):
     close = df["close"]
 
