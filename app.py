@@ -741,6 +741,10 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
     "1 Jam": "ERROR",
     "_long_points": 0,
     "_short_points": 0
+    "_long_volume": 0,
+    "_short_volume": 0,
+    "_long_momentum": 0,
+    "_short_momentum": 0,
 }
 
         for timeframe in OKX_TIMEFRAMES:
@@ -748,6 +752,18 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
             try:
                 candles = okx_get_candles(symbol, timeframe)
                 analysis = okx_analyze_candles(candles)
+                
+                if analysis["volume_ratio"] >= 1.2:
+                    if analysis["momentum_pct"] > 0:
+                        row["_long_volume"] += 1
+                    elif analysis["momentum_pct"] < 0:
+                        row["_short_volume"] += 1
+
+                if analysis["momentum_pct"] > 0:
+                    row["_long_momentum"] += 1
+                elif analysis["momentum_pct"] < 0:
+                    row["_short_momentum"] += 1
+
                 
                 row["_long_points"] += analysis["long_points"]
                 row["_short_points"] += analysis["short_points"]
@@ -791,10 +807,13 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
         row["Skor LONG"] = long_score
         row["Skor SHORT"] = short_score
 
+        
         if (
             long_votes >= 2
             and long_score >= 67
             and long_score - short_score >= 20
+            and row["_long_volume"] >= 2
+            and row["_long_momentum"] >= 2
         ):
             row["Sinyal"] = "LONG"
 
@@ -802,11 +821,14 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
             short_votes >= 2
             and short_score >= 67
             and short_score - long_score >= 20
+            and row["_short_volume"] >= 2
+            and row["_short_momentum"] >= 2
         ):
             row["Sinyal"] = "SHORT"
 
         else:
             row["Sinyal"] = "WAIT"
+
 
         row["Kesesuaian TF"] = f"{max(long_votes, short_votes)}/3"
         row["Kekuatan Sinyal"] = max(long_score, short_score)
