@@ -720,12 +720,14 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
     for symbol in OKX_SYMBOLS:
 
         row = {
-            "Koin": symbol,
-            "Harga": None,
-            "15 Menit": "ERROR",
-            "30 Menit": "ERROR",
-            "1 Jam": "ERROR"
-        }
+    "Koin": symbol,
+    "Harga": None,
+    "15 Menit": "ERROR",
+    "30 Menit": "ERROR",
+    "1 Jam": "ERROR",
+    "_long_points": 0,
+    "_short_points": 0
+}
 
         for timeframe in OKX_TIMEFRAMES:
 
