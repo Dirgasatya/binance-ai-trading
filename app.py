@@ -671,6 +671,18 @@ def okx_analyze_candles(df):
     last_ema21 = float(ema21.iloc[-1])
     last_rsi = float(rsi.iloc[-1])
     last_macd = float(macd_hist.iloc[-1])
+    
+    avg_volume = df["volume"].iloc[-21:-1].mean()
+    current_volume = float(df["volume"].iloc[-1])
+
+    volume_ratio = (
+        current_volume / avg_volume
+        if avg_volume > 0 else 0
+    )
+
+    momentum_pct = (
+        (float(close.iloc[-1]) / float(close.iloc[-4]) - 1) * 100
+    )
 
     long_points = 0
     short_points = 0
@@ -703,6 +715,8 @@ def okx_analyze_candles(df):
         "direction": direction,
         "long_points": long_points,
         "short_points": short_points
+        "volume_ratio": volume_ratio,
+        "momentum_pct": momentum_pct
     }
 
 if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
