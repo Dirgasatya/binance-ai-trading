@@ -824,9 +824,12 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
                 if row["Harga"] is None:
                     row["Harga"] = analysis["price"]
 
+                
                 if timeframe == "15m":
                     row["15 Menit"] = analysis["direction"]
                     row["RSI 15m"] = round(analysis["rsi"], 2)
+                    row["_entry_price"] = analysis["price"]
+                    row["_atr_15m"] = analysis["atr"]
 
                 elif timeframe == "30m":
                     row["30 Menit"] = analysis["direction"]
