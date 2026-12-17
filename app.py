@@ -114,19 +114,93 @@ def rsi(s, n=14):
     rs = up / dn.replace(0, np.nan)
     return 100 - 100 / (1 + rs)
 
+
 def make_features(raw):
-    df = raw.copy(); c,h,l,o,v = df.close,df.high,df.low,df.open,df.volume
-    e9,e21,e50 = ema(c,9),ema(c,21),ema(c,50); macd=ema(c,12)-ema(c,26); sig=ema(macd,9)
-    tr=pd.concat([h-l,(h-c.shift()).abs(),(l-c.shift()).abs()],axis=1).max(axis=1); atr=tr.ewm(alpha=1/14,min_periods=14,adjust=False).mean()
-    h4=df.set_index("dt").resample("4h").agg(open=("open","first"),high=("high","max"),low=("low","min"),close=("close","last"),volume=("volume","sum")).dropna()
-    h4["e20"]=ema(h4.close,20); h4["e50"]=ema(h4.close,50); h4["e200"]=ema(h4.close,200)
-    h4["trend_4h"]=np.where((h4.close>h4.e200)&(h4.e20>h4.e50),1,np.where((h4.close<h4.e200)&(h4.e20<h4.e50),-1,0)).astype(float).shift(1)
-    trend=h4.trend_4h.reindex(df.dt,method="ffill").to_numpy()
-    f=pd.DataFrame(index=df.index)
-    f["ret_1"]=c.pct_change(1); f["ret_2"]=c.pct_change(2); f["ret_4"]=c.pct_change(4); f["ret_8"]=c.pct_change(8)
-    f["ema_gap_9_21"]=e9/e21-1; f["ema_gap_21_50"]=e21/e50-1; f["rsi_14"]=rsi(c); f["macd_hist_pct"]=(macd-sig)/c; f["atr_pct"]=atr/c
-    f["vol_ratio"]=v/v.rolling(20).mean(); f["range_pct"]=(h-l)/c; f["body_pct"]=(c-o)/o; f["trend_4h"]=trend
-    return f.replace([np.inf,-np.inf],np.nan)
+    df = raw.copy()
+
+    c = df["close"]
+    h = df["high"]
+    l = df["low"]
+    o = df["open"]
+    v = df["volume"]
+
+    e9 = ema(c, 9)
+    e21 = ema(c, 21)
+    e50 = ema(c, 50)
+
+    macd = ema(c, 12) - ema(c, 26)
+    sig = ema(macd, 9)
+
+    tr = pd.concat([
+        h - l,
+        (h - c.shift()).abs(),
+        (l - c.shift()).abs()
+    ], axis=1).max(axis=1)
+
+    atr = tr.ewm(
+        alpha=1/14,
+        min_periods=14,
+        adjust=False
+    ).mean()
+
+    h4 = (
+        df.set_index("dt")
+        .resample("4h")
+        .agg(
+            open=("open", "first"),
+            high=("high", "max"),
+            low=("low", "min"),
+            close=("close", "last"),
+            volume=("volume", "sum")
+        )
+        .dropna()
+    )
+
+    h4["e20"] = ema(h4["close"], 20)
+    h4["e50"] = ema(h4["close"], 50)
+    h4["e200"] = ema(h4["close"], 200)
+
+    trend_values = np.where(
+        (h4["close"] > h4["e200"]) &
+        (h4["e20"] > h4["e50"]),
+        1,
+        np.where(
+            (h4["close"] < h4["e200"]) &
+            (h4["e20"] < h4["e50"]),
+            -1,
+            0
+        )
+    )
+
+    h4["trend_4h"] = pd.Series(
+        trend_values,
+        index=h4.index
+    ).astype(float).shift(1)
+
+    trend = h4["trend_4h"].reindex(
+        df["dt"], method="ffill"
+    ).to_numpy()
+
+    f = pd.DataFrame(index=df.index)
+
+    f["ret_1"] = c.pct_change(1)
+    f["ret_2"] = c.pct_change(2)
+    f["ret_4"] = c.pct_change(4)
+    f["ret_8"] = c.pct_change(8)
+
+    f["ema_gap_9_21"] = e9 / e21 - 1
+    f["ema_gap_21_50"] = e21 / e50 - 1
+    f["rsi_14"] = rsi(c)
+    f["macd_hist_pct"] = (macd - sig) / c
+    f["atr_pct"] = atr / c
+
+    f["vol_ratio"] = v / v.rolling(20).mean()
+    f["range_pct"] = (h - l) / c
+    f["body_pct"] = (c - o) / o
+    f["trend_4h"] = trend
+
+    return f.replace([np.inf, -np.inf], np.nan)
+
 
 def get_months(n):
     now=pd.Timestamp.now(tz="UTC")
