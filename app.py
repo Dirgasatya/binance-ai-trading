@@ -640,13 +640,64 @@ def okx_get_candles(symbol, timeframe):
     return df
 
 
+
 def okx_get_top_100_symbols():
-    # isi fungsi 100 koin
+    instruments_url = "https://www.okx.com/api/v5/public/instruments"
+
+    instruments_response = requests.get(
+        instruments_url,
+        params={"instType": "SWAP"},
+        timeout=20
+    )
+
+    instruments_result = instruments_response.json()
+
+    if instruments_result.get("code") != "0":
+        raise Exception("Gagal mengambil instrumen OKX")
+
+    active_symbols = {
+        item["instId"]
+        for item in instruments_result.get("data", [])
+        if item.get("settleCcy") == "USDT"
+        and item.get("state") == "live"
+    }
+
+    tickers_url = "https://www.okx.com/api/v5/market/tickers"
+
+    tickers_response = requests.get(
+        tickers_url,
+        params={"instType": "SWAP"},
+        timeout=20
+    )
+
+    tickers_result = tickers_response.json()
+
+    if tickers_result.get("code") != "0":
+        raise Exception("Gagal mengambil ticker OKX")
+
+    ranked_coins = []
+
+    for item in tickers_result.get("data", []):
+        symbol = item.get("instId", "")
+
+        if symbol not in active_symbols:
+            continue
+
+        try:
+            volume = float(item.get("volCcyQuote24h", 0))
+        except (TypeError, ValueError):
+            continue
+
+        if volume > 0:
+            ranked_coins.append((symbol, volume))
+
+    ranked_coins.sort(key=lambda x: x[1], reverse=True)
+
+    return [item[0] for item in ranked_coins[:100]]
 
 
 def okx_analyze_candles(df):
-    # isi fungsi analisis
-def okx_analyze_candles(df):
+
     close = df["close"]
 
     ema9 = close.ewm(span=9, adjust=False).mean()
