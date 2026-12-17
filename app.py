@@ -728,6 +728,25 @@ def okx_analyze_candles(df):
         direction = "SHORT"
     else:
         direction = "WAIT"
+            # ENTRY, STOP LOSS, DAN TAKE PROFIT
+    entry_price = last_price
+    risk_distance = last_atr * 1.5
+
+    if direction == "LONG":
+        stop_loss = entry_price - risk_distance
+        take_profit_1 = entry_price + (risk_distance * 1.5)
+        take_profit_2 = entry_price + (risk_distance * 2)
+
+    elif direction == "SHORT":
+        stop_loss = entry_price + risk_distance
+        take_profit_1 = entry_price - (risk_distance * 1.5)
+        take_profit_2 = entry_price - (risk_distance * 2)
+
+    else:
+        entry_price = 0
+        stop_loss = 0
+        take_profit_1 = 0
+        take_profit_2 = 0
 
     
     return {
