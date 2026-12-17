@@ -325,34 +325,115 @@ if os.path.exists(meta_path):
         with st.expander("Metadata dan validasi"): st.json(meta)
     except Exception: pass
 
-st.divider(); st.subheader("B. Prediksi berdasarkan candle arsip terakhir")
-st.warning("Bagian ini bukan LIVE PREDICTION. Hasilnya berdasarkan arsip bulanan yang dapat tertinggal beberapa minggu. Integrasi live akan ditambahkan setelah tersedia sumber resmi yang dapat diakses.")
-if st.button("🔎 JALANKAN PREDIKSI ARSIP",use_container_width=True):
-    loaded={}
-    for h in HORIZONS:
-        p=os.path.join(MODEL_DIR,f"model_{h}.joblib")
-        if os.path.exists(p): loaded[h]=joblib.load(p)
-    csv_path=os.path.join(MODEL_DIR,"latest_archive_training.csv")
-    if not loaded: st.error("Latih model terlebih dahulu.")
-    elif not os.path.exists(csv_path): st.error("Data training arsip tidak ditemukan. Jalankan training ulang.")
-    else:
-        data=pd.read_csv(csv_path); rows=[]
-        for sym,raw in data.groupby("symbol"):
-            raw=raw.sort_values("timestamp").reset_index(drop=True)
-            # Rebuild feature values from the archived candles, not from feature CSV.
-            # Raw OHLCV is re-downloaded below only if cache has it; saved training rows contain features.
-            latest=raw.dropna(subset=FEATURES).iloc[-1]
-            x=latest[FEATURES].to_frame().T
-            row={"Pair":sym,"Last archive close time (UTC)":pd.to_datetime(latest.timestamp,unit="ms",utc=True).strftime("%Y-%m-%d %H:%M"),"Archive close":None}
-            for h,model in loaded.items():
-                probs=model.predict_proba(x)[0]; mapping=dict(zip(model.classes_,probs)); pshort=float(mapping.get(-1,0)); pneu=float(mapping.get(0,0)); plong=float(mapping.get(1,0)); best=max([(-1,pshort),(0,pneu),(1,plong)],key=lambda z:z[1])[0]; conf=max(pshort,pneu,plong)
-                sig=CLASS_NAMES[best] if best!=0 and conf>=min_conf/100 else "WAIT"
-                row[h+" Signal"]=sig; row[h+" Confidence"]=round(conf*100,1); row[h+" P(L/S/N)"]=f"{plong*100:.0f}/{pshort*100:.0f}/{pneu*100:.0f}"
-            row["RSI 15m"]=round(float(latest.rsi_14),1); rows.append(row)
-        if rows: st.dataframe(pd.DataFrame(rows),use_container_width=True,hide_index=True)
-        else: st.info("Belum ada prediksi.")
 
-st.divider(); st.subheader("C. Batasan dan langkah berikutnya")
+st.divider()
+st.subheader("B. AI TRADING SCANNER")
+
+st.warning(
+    "Scanner ini menggunakan candle arsip terakhir, bukan harga live. "
+    "Ranking bukan jaminan profit dan belum boleh digunakan sebagai sinyal transaksi nyata."
+)
+
+if st.button("🚀 SCAN 10 KOIN SEKARANG", type="primary", use_container_width=True):
+
+    loaded = {}
+
+    for h in HORIZONS:
+        model_path = os.path.join(MODEL_DIR, f"model_{h}.joblib")
+        if os.path.exists(model_path):
+            loaded[h] = joblib.load(model_path)
+
+    csv_path = os.path.join(MODEL_DIR, "latest_archive_training.csv")
+
+    if not loaded:
+        st.error("Model belum tersedia. Latih model terlebih dahulu.")
+
+    elif not os.path.exists(csv_path):
+        st.error("Data training tidak ditemukan. Jalankan training ulang.")
+
+    else:
+        data = pd.read_csv(csv_path)
+        results = {h: [] for h in loaded}
+
+        for sym, raw in data.groupby("symbol"):
+            raw = raw.sort_values("timestamp").reset_index(drop=True)
+            latest = raw.dropna(subset=FEATURES).iloc[-1]
+            x = latest[FEATURES].to_frame().T
+
+            for h, model in loaded.items():
+                probs = model.predict_proba(x)[0]
+                mapping = dict(zip(model.classes_, probs))
+
+                p_short = float(mapping.get(-1, 0))
+                p_neutral = float(mapping.get(0, 0))
+                p_long = float(mapping.get(1, 0))
+
+                directional_conf = max(p_long, p_short)
+
+                if p_long > p_short:
+                    signal = "LONG"
+                elif p_short > p_long:
+                    signal = "SHORT"
+                else:
+                    signal = "WAIT"
+
+                if directional_conf < min_conf / 100:
+                    signal = "WAIT"
+
+                results[h].append({
+                    "Pair": sym,
+                    "Signal": signal,
+                    "Directional confidence (%)": round(
+                        directional_conf * 100, 1
+                    ),
+                    "P(Long) (%)": round(p_long * 100, 1),
+                    "P(Short) (%)": round(p_short * 100, 1),
+                    "P(Neutral) (%)": round(p_neutral * 100, 1),
+                    "RSI": round(float(latest["rsi_14"]), 1),
+                    "Archive time (UTC)": pd.to_datetime(
+                        latest["timestamp"], unit="ms", utc=True
+                    ).strftime("%Y-%m-%d %H:%M")
+                })
+
+        for h, rows in results.items():
+            st.markdown(f"### Ranking {h}")
+
+            result_df = pd.DataFrame(rows)
+
+            result_df["Priority"] = result_df["Signal"].map({
+                "LONG": 0,
+                "SHORT": 0,
+                "WAIT": 1
+            })
+
+            result_df = result_df.sort_values(
+                ["Priority", "Directional confidence (%)"],
+                ascending=[True, False]
+            ).drop(columns=["Priority"])
+
+            st.dataframe(
+                result_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.download_button(
+                f"Unduh hasil {h} (CSV)",
+                result_df.to_csv(index=False).encode("utf-8"),
+                file_name=f"scanner_{h}.csv",
+                mime="text/csv",
+                key=f"download_{h}"
+            )
+
+            actionable = result_df[
+                result_df["Signal"].isin(["LONG", "SHORT"])
+            ]
+
+            st.caption(
+                f"{len(actionable)} pasangan melewati ambang confidence "
+                f"untuk {h}. Ini bukan probabilitas profit."
+            )
+
 st.markdown("""
 - Data historis berasal dari arsip resmi Binance USD-M Futures.
 - Arsip harian tersedia keesokan hari; arsip bulanan diperbarui pada Senin pertama bulan berikutnya.
