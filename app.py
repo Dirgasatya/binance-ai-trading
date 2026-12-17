@@ -787,6 +787,10 @@ del row["_short_points"]
     status.empty()
 
     df_scanner = pd.DataFrame(results)
+df_scanner = df_scanner.sort_values(
+    "Kekuatan Sinyal",
+    ascending=False
+)
 
     st.success("Pemindaian OKX LIVE selesai")
 
