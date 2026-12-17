@@ -759,27 +759,27 @@ row["_short_points"] += analysis["short_points"]
                 f"Menganalisis {symbol} - {timeframe}"
             )
 
-        votes = [
-            row["15 Menit"],
-            row["30 Menit"],
-            row["1 Jam"]
-        ]
+        
+long_score = round(row["_long_points"] / 9 * 100)
+short_score = round(row["_short_points"] / 9 * 100)
 
-        long_votes = votes.count("LONG")
-        short_votes = votes.count("SHORT")
+row["Skor LONG"] = long_score
+row["Skor SHORT"] = short_score
 
-        if long_votes >= 2 and short_votes == 0:
-            row["Sinyal"] = "LONG"
+if long_score >= 67 and long_score - short_score >= 20:
+    row["Sinyal"] = "LONG"
 
-        elif short_votes >= 2 and long_votes == 0:
-            row["Sinyal"] = "SHORT"
+elif short_score >= 67 and short_score - long_score >= 20:
+    row["Sinyal"] = "SHORT"
 
-        else:
-            row["Sinyal"] = "WAIT"
+else:
+    row["Sinyal"] = "WAIT"
 
-        row["Kesesuaian TF"] = (
-            f"{max(long_votes, short_votes)}/3"
-        )
+row["Kekuatan Sinyal"] = max(long_score, short_score)
+
+del row["_long_points"]
+del row["_short_points"]
+
 
         results.append(row)
 
