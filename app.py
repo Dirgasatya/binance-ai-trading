@@ -836,7 +836,24 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
         
         row.pop("_long_points", None)
         row.pop("_short_points", None)
+        row["Konfirmasi Volume"] = (
+            f'{row["_long_volume"]}/3 LONG | '
+            f'{row["_short_volume"]}/3 SHORT'
+        )
 
+        row["Konfirmasi Momentum"] = (
+            f'{row["_long_momentum"]}/3 LONG | '
+            f'{row["_short_momentum"]}/3 SHORT'
+        )
+
+        row.pop("_long_points", None)
+        row.pop("_short_points", None)
+        row.pop("_long_volume", None)
+        row.pop("_short_volume", None)
+        row.pop("_long_momentum", None)
+        row.pop("_short_momentum", None)
+
+        results.append(row)
         results.append(row)
 
 
