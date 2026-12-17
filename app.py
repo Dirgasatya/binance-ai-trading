@@ -468,13 +468,22 @@ if st.button("TES KONEKSI OKX", type="primary"):
 
             data = result.get("data", [])
 
-            df_okx = pd.DataFrame(
-                data,
-                columns=[
-                    "Timestamp", "Open", "High", "Low",
-                    "Close", "Volume", "Confirm"
-                ]
-            )
+            
+df_okx = pd.DataFrame(
+    data,
+    columns=[
+        "Timestamp",
+        "Open",
+        "High",
+        "Low",
+        "Close",
+        "Volume",
+        "Volume Currency",
+        "Volume Quote",
+        "Confirm"
+    ]
+)
+
 
             st.write("Instrumen: BTC-USDT-SWAP")
             st.write("Jumlah candle:", len(df_okx))
