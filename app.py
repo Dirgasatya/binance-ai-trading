@@ -442,3 +442,48 @@ st.markdown("""
 - Aplikasi tidak mengirim order dan tidak meminta API Key Binance.
 - Sebelum keputusan nyata, lakukan walk-forward backtest dengan fee, slippage, funding, spread, dan drawdown.
 """)
+
+# ===== TES KONEKSI OKX LIVE =====
+st.divider()
+st.subheader("TES KONEKSI OKX LIVE")
+
+if st.button("TES KONEKSI OKX", type="primary"):
+    try:
+        url = "https://www.okx.com/api/v5/market/candles"
+
+        response = requests.get(
+            url,
+            params={
+                "instId": "BTC-USDT-SWAP",
+                "bar": "15m",
+                "limit": "5"
+            },
+            timeout=20
+        )
+
+        result = response.json()
+
+        if response.status_code == 200 and result.get("code") == "0":
+            st.success("KONEKSI OKX BERHASIL")
+
+            data = result.get("data", [])
+
+            df_okx = pd.DataFrame(
+                data,
+                columns=[
+                    "Timestamp", "Open", "High", "Low",
+                    "Close", "Volume", "Confirm"
+                ]
+            )
+
+            st.write("Instrumen: BTC-USDT-SWAP")
+            st.write("Jumlah candle:", len(df_okx))
+            st.dataframe(df_okx, use_container_width=True)
+
+        else:
+            st.error("OKX mengembalikan respons gagal")
+            st.write(result)
+
+    except Exception as e:
+        st.error("Koneksi OKX gagal")
+        st.code(str(e))
