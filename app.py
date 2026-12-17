@@ -856,7 +856,7 @@ def okx_analyze_candles(df):
 
 
 
-if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
+if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
              use_container_width=True):
 
     results = []
