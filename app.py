@@ -636,6 +636,7 @@ def okx_get_candles(symbol, timeframe):
 
     return df
 
+
 def okx_get_top_100_symbols():
     instruments_url = "https://www.okx.com/api/v5/public/instruments"
 
@@ -644,7 +645,7 @@ def okx_get_top_100_symbols():
         params={"instType": "SWAP"},
         timeout=20
     )
-
+    instruments_response.raise_for_status()
     instruments_result = instruments_response.json()
 
     if instruments_result.get("code") != "0":
@@ -664,7 +665,7 @@ def okx_get_top_100_symbols():
         params={"instType": "SWAP"},
         timeout=20
     )
-
+    tickers_response.raise_for_status()
     tickers_result = tickers_response.json()
 
     if tickers_result.get("code") != "0":
@@ -679,16 +680,22 @@ def okx_get_top_100_symbols():
             continue
 
         try:
-            volume = float(item.get("volCcyQuote24h", 0))
+            price = float(item.get("last", 0))
+            volume_base = float(item.get("volCcy24h", 0))
+            volume_usdt = price * volume_base
         except (TypeError, ValueError):
             continue
 
-        if volume > 0:
-            ranked_coins.append((symbol, volume))
+        if price > 0 and volume_usdt > 0:
+            ranked_coins.append((symbol, volume_usdt))
 
-    ranked_coins.sort(key=lambda x: x[1], reverse=True)
+    ranked_coins.sort(
+        key=lambda x: x[1],
+        reverse=True
+    )
 
     return [item[0] for item in ranked_coins[:100]]
+
 
 
 def okx_analyze_candles(df):
