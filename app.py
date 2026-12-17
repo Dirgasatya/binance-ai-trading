@@ -714,7 +714,7 @@ def okx_analyze_candles(df):
         "rsi": last_rsi,
         "direction": direction,
         "long_points": long_points,
-        "short_points": short_points
+        "short_points": short_points,
         "volume_ratio": volume_ratio,
         "momentum_pct": momentum_pct
     }
