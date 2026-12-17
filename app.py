@@ -826,6 +826,7 @@ def okx_analyze_candles(df):
     }
 
 
+
 if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
              use_container_width=True):
 
@@ -835,29 +836,26 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
     progress = st.progress(0)
     status = st.empty()
 
-    
-try:
-    OKX_SYMBOLS = okx_get_top_100_symbols()
+    try:
+        OKX_SYMBOLS = okx_get_top_100_symbols()
 
-    if not OKX_SYMBOLS:
-        st.error("Tidak ditemukan kontrak OKX USDT-SWAP.")
+        if not OKX_SYMBOLS:
+            st.error("Tidak ditemukan kontrak OKX USDT-SWAP.")
+            st.stop()
+
+        st.success(
+            f"Berhasil mengambil {len(OKX_SYMBOLS)} koin teratas OKX."
+        )
+
+    except Exception as e:
+        st.error(f"Gagal mengambil daftar Top 100 OKX: {e}")
         st.stop()
 
-    st.success(
-        f"Berhasil mengambil {len(OKX_SYMBOLS)} koin teratas OKX."
-    )
+    total_tasks = len(OKX_SYMBOLS) * len(OKX_TIMEFRAMES)
+    completed = 0
 
-except Exception as e:
-    st.error(f"Gagal mengambil daftar Top 100 OKX: {e}")
-    st.stop()
+    for symbol in OKX_SYMBOLS:
 
-total_tasks = len(OKX_SYMBOLS) * len(OKX_TIMEFRAMES)
-completed = 0
-
-for symbol in OKX_SYMBOLS:
-
-
-        
         row = {
             "Koin": symbol,
             "Harga": None,
@@ -877,13 +875,12 @@ for symbol in OKX_SYMBOLS:
             "_short_momentum": 0,
         }
 
-
         for timeframe in OKX_TIMEFRAMES:
 
             try:
                 candles = okx_get_candles(symbol, timeframe)
                 analysis = okx_analyze_candles(candles)
-                
+
                 if analysis["volume_ratio"] >= 1.2:
                     if analysis["momentum_pct"] > 0:
                         row["_long_volume"] += 1
@@ -895,14 +892,12 @@ for symbol in OKX_SYMBOLS:
                 elif analysis["momentum_pct"] < 0:
                     row["_short_momentum"] += 1
 
-                
                 row["_long_points"] += analysis["long_points"]
                 row["_short_points"] += analysis["short_points"]
 
                 if row["Harga"] is None:
                     row["Harga"] = analysis["price"]
 
-                
                 if timeframe == "15m":
                     row["15 Menit"] = analysis["direction"]
                     row["RSI 15m"] = round(analysis["rsi"], 2)
@@ -920,12 +915,8 @@ for symbol in OKX_SYMBOLS:
 
             completed += 1
             progress.progress(completed / total_tasks)
-            status.write(
-                f"Menganalisis {symbol} - {timeframe}"
-            )
+            status.write(f"Menganalisis {symbol} - {timeframe}")
 
-        
-        
         votes = [
             row["15 Menit"],
             row["30 Menit"],
@@ -941,7 +932,6 @@ for symbol in OKX_SYMBOLS:
         row["Skor LONG"] = long_score
         row["Skor SHORT"] = short_score
 
-        
         if (
             long_votes >= 2
             and long_score >= 67
@@ -963,10 +953,9 @@ for symbol in OKX_SYMBOLS:
         else:
             row["Sinyal"] = "WAIT"
 
-
         row["Kesesuaian TF"] = f"{max(long_votes, short_votes)}/3"
         row["Kekuatan Sinyal"] = max(long_score, short_score)
-        
+
         entry = row.get("_entry_price", 0)
         atr_value = row.get("_atr_15m", 0)
 
@@ -986,10 +975,6 @@ for symbol in OKX_SYMBOLS:
             row["TP2"] = round(entry - (risk * 2), 8)
             row["Risk/Reward"] = "1:2"
 
-
-        
-        row.pop("_long_points", None)
-        row.pop("_short_points", None)
         row["Konfirmasi Volume"] = (
             f'{row["_long_volume"]}/3 LONG | '
             f'{row["_short_volume"]}/3 SHORT'
@@ -1008,7 +993,6 @@ for symbol in OKX_SYMBOLS:
         row.pop("_short_momentum", None)
 
         results.append(row)
-
 
 
     progress.empty()
