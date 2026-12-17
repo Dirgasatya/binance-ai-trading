@@ -443,6 +443,7 @@ st.markdown("""
 - Sebelum keputusan nyata, lakukan walk-forward backtest dengan fee, slippage, funding, spread, dan drawdown.
 """)
 
+
 # ===== TES KONEKSI OKX LIVE =====
 st.divider()
 st.subheader("TES KONEKSI OKX LIVE")
@@ -468,22 +469,20 @@ if st.button("TES KONEKSI OKX", type="primary"):
 
             data = result.get("data", [])
 
-            
-df_okx = pd.DataFrame(
-    data,
-    columns=[
-        "Timestamp",
-        "Open",
-        "High",
-        "Low",
-        "Close",
-        "Volume",
-        "Volume Currency",
-        "Volume Quote",
-        "Confirm"
-    ]
-)
-
+            df_okx = pd.DataFrame(
+                data,
+                columns=[
+                    "Timestamp",
+                    "Open",
+                    "High",
+                    "Low",
+                    "Close",
+                    "Volume",
+                    "Volume Currency",
+                    "Volume Quote",
+                    "Confirm"
+                ]
+            )
 
             st.write("Instrumen: BTC-USDT-SWAP")
             st.write("Jumlah candle:", len(df_okx))
