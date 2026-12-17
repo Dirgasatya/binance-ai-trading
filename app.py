@@ -635,11 +635,6 @@ def okx_get_candles(symbol, timeframe):
         raise Exception("Candle selesai kurang dari 30")
 
     return df
-def okx_get_candles(symbol, timeframe):
-    # isi fungsi candle
-    return df
-
-
 
 def okx_get_top_100_symbols():
     instruments_url = "https://www.okx.com/api/v5/public/instruments"
