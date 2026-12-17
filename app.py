@@ -740,7 +740,7 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
     "30 Menit": "ERROR",
     "1 Jam": "ERROR",
     "_long_points": 0,
-    "_short_points": 0
+    "_short_points": 0,
     "_long_volume": 0,
     "_short_volume": 0,
     "_long_momentum": 0,
