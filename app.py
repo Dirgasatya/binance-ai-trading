@@ -835,10 +835,27 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
     progress = st.progress(0)
     status = st.empty()
 
-    total_tasks = len(OKX_SYMBOLS) * len(OKX_TIMEFRAMES)
-    completed = 0
+    
+try:
+    OKX_SYMBOLS = okx_get_top_100_symbols()
 
-    for symbol in OKX_SYMBOLS:
+    if not OKX_SYMBOLS:
+        st.error("Tidak ditemukan kontrak OKX USDT-SWAP.")
+        st.stop()
+
+    st.success(
+        f"Berhasil mengambil {len(OKX_SYMBOLS)} koin teratas OKX."
+    )
+
+except Exception as e:
+    st.error(f"Gagal mengambil daftar Top 100 OKX: {e}")
+    st.stop()
+
+total_tasks = len(OKX_SYMBOLS) * len(OKX_TIMEFRAMES)
+completed = 0
+
+for symbol in OKX_SYMBOLS:
+
 
         
         row = {
