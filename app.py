@@ -495,3 +495,73 @@ if st.button("TES KONEKSI OKX", type="primary"):
     except Exception as e:
         st.error("Koneksi OKX gagal")
         st.code(str(e))
+        
+# ===== TES HARGA LIVE 10 KOIN OKX =====
+st.divider()
+st.subheader("HARGA LIVE 10 KOIN OKX")
+
+if st.button("AMBIL HARGA LIVE 10 KOIN", type="primary"):
+    try:
+        url = "https://www.okx.com/api/v5/market/tickers"
+
+        response = requests.get(
+            url,
+            params={"instType": "SWAP"},
+            timeout=20
+        )
+
+        result = response.json()
+
+        if response.status_code == 200 and result.get("code") == "0":
+            symbols = [
+                "BTC-USDT-SWAP",
+                "ETH-USDT-SWAP",
+                "SOL-USDT-SWAP",
+                "XRP-USDT-SWAP",
+                "DOGE-USDT-SWAP",
+                "BNB-USDT-SWAP",
+                "ADA-USDT-SWAP",
+                "LINK-USDT-SWAP",
+                "AVAX-USDT-SWAP",
+                "LTC-USDT-SWAP"
+            ]
+
+            rows = [
+                item for item in result["data"]
+                if item["instId"] in symbols
+            ]
+
+            if rows:
+                df_live = pd.DataFrame(rows)
+
+                df_live = df_live[
+                    ["instId", "last", "open24h",
+                     "high24h", "low24h", "vol24h", "ts"]
+                ]
+
+                df_live.columns = [
+                    "Koin", "Harga Terakhir", "Harga Buka 24 Jam",
+                    "Tertinggi 24 Jam", "Terendah 24 Jam",
+                    "Volume Kontrak", "Waktu Update"
+                ]
+
+                st.success(
+                    f"Berhasil mengambil harga {len(df_live)} koin"
+                )
+
+                st.dataframe(
+                    df_live,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+            else:
+                st.warning("Pasangan koin belum ditemukan di OKX.")
+
+        else:
+            st.error("Gagal mengambil data ticker OKX.")
+            st.write(result)
+
+    except Exception as e:
+        st.error("Terjadi kesalahan mengambil harga live.")
+        st.code(str(e))
