@@ -777,34 +777,46 @@ votes = [
 long_votes = votes.count("LONG")
 short_votes = votes.count("SHORT")
 
-long_score = round(row["_long_points"] / 9 * 100)
-short_score = round(row["_short_points"] / 9 * 100)
 
-row["Skor LONG"] = long_score
-row["Skor SHORT"] = short_score
+        votes = [
+            row["15 Menit"],
+            row["30 Menit"],
+            row["1 Jam"]
+        ]
 
-if (
-    long_votes >= 2
-    and long_score >= 67
-    and long_score - short_score >= 20
-):
-    row["Sinyal"] = "LONG"
+        long_votes = votes.count("LONG")
+        short_votes = votes.count("SHORT")
 
-elif (
-    short_votes >= 2
-    and short_score >= 67
-    and short_score - long_score >= 20
-):
-    row["Sinyal"] = "SHORT"
+        long_score = round(row["_long_points"] / 9 * 100)
+        short_score = round(row["_short_points"] / 9 * 100)
 
-else:
-    row["Sinyal"] = "WAIT"
+        row["Skor LONG"] = long_score
+        row["Skor SHORT"] = short_score
 
-row["Kesesuaian TF"] = f"{max(long_votes, short_votes)}/3"
-row["Kekuatan Sinyal"] = max(long_score, short_score)
+        if (
+            long_votes >= 2
+            and long_score >= 67
+            and long_score - short_score >= 20
+        ):
+            row["Sinyal"] = "LONG"
 
-del row["_long_points"]
-del row["_short_points"]
+        elif (
+            short_votes >= 2
+            and short_score >= 67
+            and short_score - long_score >= 20
+        ):
+            row["Sinyal"] = "SHORT"
+
+        else:
+            row["Sinyal"] = "WAIT"
+
+        row["Kesesuaian TF"] = f"{max(long_votes, short_votes)}/3"
+        row["Kekuatan Sinyal"] = max(long_score, short_score)
+
+        del row["_long_points"]
+        del row["_short_points"]
+
+        results.append(row)
 
 
         del row["_long_points"]
