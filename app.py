@@ -734,6 +734,8 @@ if st.button("SCAN 10 KOIN OKX LIVE", type="primary",
             try:
                 candles = okx_get_candles(symbol, timeframe)
                 analysis = okx_analyze_candles(candles)
+                row["_long_points"] += analysis["long_points"]
+row["_short_points"] += analysis["short_points"]
 
                 if row["Harga"] is None:
                     row["Harga"] = analysis["price"]
