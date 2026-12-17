@@ -23,29 +23,88 @@ FEATURES = ["ret_1", "ret_2", "ret_4", "ret_8", "ema_gap_9_21", "ema_gap_21_50",
 CLASS_NAMES = {-1: "SHORT", 0: "NEUTRAL", 1: "LONG"}
 WATCHLIST = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT", "ADAUSDT", "TRXUSDT", "AVAXUSDT", "LINKUSDT", "DOTUSDT", "LTCUSDT", "BCHUSDT", "ETCUSDT", "ATOMUSDT", "NEARUSDT", "APTUSDT", "ARBUSDT", "OPUSDT", "SUIUSDT", "FILUSDT", "INJUSDT", "AAVEUSDT", "UNIUSDT", "1000PEPEUSDT", "WIFUSDT", "SEIUSDT", "TIAUSDT", "FETUSDT", "RENDERUSDT"]
 
+
 @st.cache_data(ttl=3600, show_spinner=False)
 def download_month(symbol, month):
     filename = f"{symbol}-15m-{month}.zip"
     url = f"{BASE}/{symbol}/15m/{filename}"
-    r = requests.get(url, timeout=30)
-    if r.status_code == 404:
-        return None, f"Arsip tidak tersedia: {filename}"
-    r.raise_for_status()
-    with zipfile.ZipFile(io.BytesIO(r.content)) as zf:
-        csv_names = [n for n in zf.namelist() if n.lower().endswith(".csv")]
-        if not csv_names:
-            return None, f"CSV tidak ditemukan: {filename}"
-        with zf.open(csv_names[0]) as f:
-            df = pd.read_csv(f, header=None)
-    if df.shape[1] < 6:
-        return None, f"Format candle tidak sesuai: {filename}"
-    df = df.iloc[:, :6].copy()
-    df.columns = ["timestamp", "open", "high", "low", "close", "volume"]
-    for c in ["timestamp", "open", "high", "low", "close", "volume"]:
-        df[c] = pd.to_numeric(df[c], errors="coerce")
-    df = df.dropna().drop_duplicates("timestamp").sort_values("timestamp")
-    df["dt"] = pd.to_datetime(df.timestamp, unit="ms", utc=True)
-    return df.reset_index(drop=True), None
+
+    headers = {
+        "User-Agent": "Mozilla/5.0 BinanceAIResearch/1.0",
+        "Accept": "*/*"
+    }
+
+    last_error = None
+
+    for attempt in range(3):
+        try:
+            r = requests.get(
+                url,
+                headers=headers,
+                timeout=(15, 60)
+            )
+
+            if r.status_code == 404:
+                return None, f"HTTP 404: Arsip tidak ditemukan: {filename}"
+
+            if r.status_code != 200:
+                return None, (
+                    f"HTTP {r.status_code}: {filename} | "
+                    f"{r.text[:200]}"
+                )
+
+            if len(r.content) < 100:
+                return None, f"File terlalu kecil: {filename}"
+
+            try:
+                with zipfile.ZipFile(io.BytesIO(r.content)) as zf:
+                    csv_names = [
+                        n for n in zf.namelist()
+                        if n.lower().endswith(".csv")
+                    ]
+
+                    if not csv_names:
+                        return None, f"CSV tidak ditemukan: {filename}"
+
+                    with zf.open(csv_names[0]) as f:
+                        df = pd.read_csv(f, header=None)
+
+            except zipfile.BadZipFile:
+                return None, f"File ZIP rusak atau bukan ZIP: {filename}"
+
+            if df.shape[1] < 6:
+                return None, f"Format candle tidak sesuai: {filename}"
+
+            df = df.iloc[:, :6].copy()
+            df.columns = [
+                "timestamp", "open", "high",
+                "low", "close", "volume"
+            ]
+
+            for c in df.columns:
+                df[c] = pd.to_numeric(df[c], errors="coerce")
+
+            df = (
+                df.dropna()
+                .drop_duplicates("timestamp")
+                .sort_values("timestamp")
+            )
+
+            df["dt"] = pd.to_datetime(
+                df["timestamp"], unit="ms", utc=True
+            )
+
+            return df.reset_index(drop=True), None
+
+        except requests.exceptions.RequestException as e:
+            last_error = f"{type(e).__name__}: {str(e)[:250]}"
+            time.sleep(2 * (attempt + 1))
+
+        except Exception as e:
+            return None, f"{type(e).__name__}: {str(e)[:250]}"
+
+    return None, f"Gagal setelah 3 percobaan: {last_error}"
+
 
 def ema(s, n):
     return s.ewm(span=n, adjust=False).mean()
