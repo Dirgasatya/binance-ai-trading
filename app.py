@@ -143,11 +143,25 @@ def build_data(symbols, months, threshold, progress):
             try:
                 df,err=fut.result()
                 if df is not None and len(df):
-                    feat=make_features(df); part=feat.copy(); part["timestamp"]=df.timestamp.values; part["symbol"]=s
-                    for label,steps in HORIZONS.items():
-                        future_ret=df.close.shift(-steps)/df.close-1
-                        part["y_"+label]=np.where(future_ret>=threshold,1,np.where(future_ret<=-threshold,-1,0))
-                    part=part.dropna(subset=FEATURES)
+                    
+feat = make_features(df)
+part = feat.copy()
+part["timestamp"] = df["timestamp"].values
+part["symbol"] = s
+
+close_price = df["close"].astype(float)
+
+for label, steps in HORIZONS.items():
+    future_ret = close_price.shift(-steps) / close_price - 1
+
+    part["y_" + label] = np.where(
+        future_ret >= threshold,
+        1,
+        np.where(future_ret <= -threshold, -1, 0)
+    )
+
+part = part.dropna(subset=FEATURES)
+
                     if len(part): frames.append(part)
                 elif err: missing.append(err)
             except Exception as e: missing.append(f"{s} {m}: {e}")
