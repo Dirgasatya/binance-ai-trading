@@ -1043,8 +1043,11 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
         long_votes = votes.count("LONG")
         short_votes = votes.count("SHORT")
 
-        long_score = round(row["_long_points"] / 9 * 100)
-        short_score = round(row["_short_points"] / 9 * 100)
+        
+        # Skor berdasarkan 5 timeframe x 3 indikator
+        long_score = round(row["_long_points"] / 15 * 100)
+        short_score = round(row["_short_points"] / 15 * 100)
+
 
         row["Skor LONG"] = long_score
         row["Skor SHORT"] = short_score
