@@ -1074,7 +1074,8 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
         if live_price is not None:
             row["Harga"] = live_price
 
-        # ENTRY, SL DAN TP BALANCED
+        
+        # ENTRY, DYNAMIC SL DAN TP BALANCED
         if row["Sinyal"] in ["LONG", "SHORT"]:
 
             if (
@@ -1096,7 +1097,18 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
 
                 else:
                     entry = live_price
-                    risk = atr_value * 1.8
+
+                    # DYNAMIC SL BERDASARKAN VOLATILITAS
+                    atr_percent = (atr_value / entry) * 100
+
+                    if atr_percent < 0.5:
+                        atr_multiplier = 2.0
+                    elif atr_percent <= 1.2:
+                        atr_multiplier = 1.8
+                    else:
+                        atr_multiplier = 2.2
+
+                    risk = atr_value * atr_multiplier
 
                     row["Entry"] = round(entry, 10)
 
@@ -1111,7 +1123,7 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
                         )
 
                         row["TP2"] = round(
-                            entry + (risk * 2), 10
+                            entry + (risk * 2.5), 10
                         )
 
                     elif row["Sinyal"] == "SHORT":
@@ -1125,11 +1137,12 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
                         )
 
                         row["TP2"] = round(
-                            entry - (risk * 2), 10
+                            entry - (risk * 2.5), 10
                         )
 
-                    row["Risk/Reward"] = "1:2"
+                    row["Risk/Reward"] = "1:2.5"
                     row["Status Entry"] = "SIAP DIPANTAU"
+
 
         row["Konfirmasi Volume"] = (
             f'{row["_long_volume"]}/3 LONG | '
