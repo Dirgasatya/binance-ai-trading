@@ -1129,7 +1129,7 @@ def okx_merge_backtest_timeframes(dataframes):
 
         higher = dataframes[timeframe].copy()
 
-                higher = higher[[
+        higher = higher[[
             "close_time",
             "direction",
             "long_points",
@@ -1138,7 +1138,7 @@ def okx_merge_backtest_timeframes(dataframes):
             "momentum_pct"
         ]].copy()
 
-                higher = higher.rename(columns={
+        higher = higher.rename(columns={
             "direction": f"direction_{timeframe}",
             "long_points": f"long_points_{timeframe}",
             "short_points": f"short_points_{timeframe}",
