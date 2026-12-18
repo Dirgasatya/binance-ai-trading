@@ -1030,11 +1030,14 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
                 f"Menganalisis {symbol} - {timeframe}"
             )
 
-        # Hitung konfirmasi timeframe
+        
+        # Hitung konfirmasi 5 timeframe
         votes = [
             row["15 Menit"],
             row["30 Menit"],
-            row["1 Jam"]
+            row["1 Jam"],
+            row["4 Jam"],
+            row["1 Hari"]
         ]
 
         long_votes = votes.count("LONG")
