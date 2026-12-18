@@ -1415,11 +1415,19 @@ if st.button("TES HISTORI BTC 5 TIMEFRAME", type="primary"):
                 f"Mengambil data BTC timeframe {timeframe}..."
             ):
 
-                df_test = okx_get_historical_candles(
-                    "BTC-USDT-SWAP",
-                    timeframe,
-                    total_candles=1200
-                )
+                target_candles = {
+    "15m": 3000,
+    "30m": 3000,
+    "1H": 1200,
+    "4H": 1200,
+    "1D": 1200
+}
+
+df_test = okx_get_historical_candles(
+    "BTC-USDT-SWAP",
+    timeframe,
+    total_candles=target_candles[timeframe]
+)
 
             hasil_test.append({
                 "Timeframe": timeframe,
