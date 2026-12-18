@@ -1073,8 +1073,36 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
         ):
             row["Sinyal"] = "SHORT"
 
+        
         else:
             row["Sinyal"] = "WAIT"
+
+        # SMART TREND FILTER 4H DAN 1D
+        trend_4h = row["4 Jam"]
+        trend_1d = row["1 Hari"]
+        signal = row["Sinyal"]
+
+        if signal == "LONG":
+            if trend_4h == "LONG" and trend_1d == "LONG":
+                row["Kualitas Tren"] = "TREN KUAT - SELARAS"
+            elif trend_4h == "SHORT" and trend_1d == "SHORT":
+                row["Kualitas Tren"] = "KONFLIK - LAWAN ARAH"
+            elif trend_4h == "SHORT" or trend_1d == "SHORT":
+                row["Kualitas Tren"] = "KONFLIK TREN"
+            else:
+                row["Kualitas Tren"] = "BELUM TERKONFIRMASI"
+
+        elif signal == "SHORT":
+            if trend_4h == "SHORT" and trend_1d == "SHORT":
+                row["Kualitas Tren"] = "TREN KUAT - SELARAS"
+            elif trend_4h == "LONG" and trend_1d == "LONG":
+                row["Kualitas Tren"] = "KONFLIK - LAWAN ARAH"
+            elif trend_4h == "LONG" or trend_1d == "LONG":
+                row["Kualitas Tren"] = "KONFLIK TREN"
+            else:
+                row["Kualitas Tren"] = "BELUM TERKONFIRMASI"
+        else:
+            row["Kualitas Tren"] = "BELUM ADA SINYAL"
 
         row["Kesesuaian TF"] = (
             f"{max(long_votes, short_votes)}/5"
@@ -1083,6 +1111,7 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
         row["Kekuatan Sinyal"] = max(
             long_score, short_score
         )
+
 
         # HARGA LIVE TERBARU
         live_price = live_prices.get(symbol)
