@@ -1075,7 +1075,7 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
             row["Sinyal"] = "WAIT"
 
         row["Kesesuaian TF"] = (
-            f"{max(long_votes, short_votes)}/3"
+            f"{max(long_votes, short_votes)}/5"
         )
 
         row["Kekuatan Sinyal"] = max(
