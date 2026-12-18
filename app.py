@@ -1396,46 +1396,69 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
         "Sinyal bukan jaminan profit."
     )
                  
-# ===== TES DATA HISTORIS OKX =====
+
+# ===== TES DATA HISTORIS OKX 5 TIMEFRAME =====
 
 st.divider()
-st.subheader("TES DATA HISTORIS OKX")
+st.subheader("TES DATA HISTORIS OKX - 5 TIMEFRAME")
 
-if st.button("TES AMBIL 300 CANDLE BTC 15M"):
+if st.button("TES HISTORI BTC 5 TIMEFRAME", type="primary"):
 
-    try:
-        with st.spinner("Mengambil data historis dari OKX..."):
+    timeframes_test = ["15m", "30m", "1H", "4H", "1D"]
 
-            df_test = okx_get_historical_candles(
-                "BTC-USDT-SWAP",
-                "15m",
-                total_candles=300
-            )
+    hasil_test = []
 
-        st.success(
-            f"Berhasil mengambil {len(df_test)} candle historis."
-        )
+    for timeframe in timeframes_test:
 
-        st.write(
-            "Rentang waktu:",
-            pd.to_datetime(
-                df_test["timestamp"].iloc[0],
-                unit="ms",
-                utc=True
-            ),
-            "sampai",
-            pd.to_datetime(
-                df_test["timestamp"].iloc[-1],
-                unit="ms",
-                utc=True
-            )
-        )
+        try:
+            with st.spinner(
+                f"Mengambil data BTC timeframe {timeframe}..."
+            ):
 
-        st.dataframe(
-            df_test.tail(10),
-            use_container_width=True
-        )
+                df_test = okx_get_historical_candles(
+                    "BTC-USDT-SWAP",
+                    timeframe,
+                    total_candles=300
+                )
 
-    except Exception as e:
-        st.error("Pengambilan data historis gagal.")
-        st.code(str(e))
+            hasil_test.append({
+                "Timeframe": timeframe,
+                "Jumlah Candle": len(df_test),
+                "Status": "BERHASIL",
+                "Candle Terlama": pd.to_datetime(
+                    df_test["timestamp"].iloc[0],
+                    unit="ms",
+                    utc=True
+                ),
+                "Candle Terbaru": pd.to_datetime(
+                    df_test["timestamp"].iloc[-1],
+                    unit="ms",
+                    utc=True
+                )
+            })
+
+        except Exception as e:
+
+            hasil_test.append({
+                "Timeframe": timeframe,
+                "Jumlah Candle": 0,
+                "Status": "GAGAL",
+                "Candle Terlama": "-",
+                "Candle Terbaru": str(e)
+            })
+
+    st.subheader("HASIL PENGUJIAN")
+
+    st.dataframe(
+        pd.DataFrame(hasil_test),
+        use_container_width=True
+    )
+
+    berhasil = sum(
+        1 for item in hasil_test
+        if item["Status"] == "BERHASIL"
+    )
+
+    st.write(
+        f"Berhasil: {berhasil} dari {len(timeframes_test)} timeframe."
+    )
