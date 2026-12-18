@@ -1623,3 +1623,61 @@ if st.button("TES HISTORI BTC 5 TIMEFRAME", type="primary"):
     st.write(
         f"Berhasil: {berhasil} dari {len(timeframes_test)} timeframe."
     )
+    
+# ===== TES PENGGABUNGAN DATA BACKTEST =====
+
+st.divider()
+st.subheader("TES PENGGABUNGAN DATA BACKTEST")
+
+if st.button("UJI PENGGABUNGAN 5 TIMEFRAME BTC"):
+
+    try:
+        timeframes = ["15m", "30m", "1H", "4H", "1D"]
+        dataframes = {}
+
+        progress = st.progress(0)
+
+        for i, timeframe in enumerate(timeframes):
+
+            df = okx_get_historical_candles(
+                "BTC-USDT-SWAP",
+                timeframe,
+                total_candles=target_candles[timeframe]
+            )
+
+            dataframes[timeframe] = (
+                okx_prepare_backtest_features(
+                    df,
+                    timeframe
+                )
+            )
+
+            progress.progress((i + 1) / len(timeframes))
+
+        merged = okx_merge_backtest_timeframes(dataframes)
+
+        progress.empty()
+
+        st.success("PENGGABUNGAN 5 TIMEFRAME BERHASIL")
+
+        st.write("Jumlah baris hasil:", len(merged))
+
+        kolom_tampil = [
+            "close_time",
+            "direction_15m",
+            "direction_30m",
+            "direction_1H",
+            "direction_4H",
+            "direction_1D",
+            "atr_15m"
+        ]
+
+        st.dataframe(
+            merged[kolom_tampil].tail(20),
+            use_container_width=True
+        )
+
+    except Exception as e:
+        st.error("Penggabungan timeframe gagal")
+        st.exception(e)
+
