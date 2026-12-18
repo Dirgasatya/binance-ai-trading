@@ -1104,6 +1104,30 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
                 row["Kualitas Tren"] = "BELUM TERKONFIRMASI"
         else:
             row["Kualitas Tren"] = "BELUM ADA SINYAL"
+            
+        # PERINGATAN MOMENTUM BERLAWANAN
+        momentum_awal = row["Momentum Awal"]
+        signal = row["Sinyal"]
+
+        if signal == "LONG":
+            if momentum_awal == "POTENSI SHORT":
+                row["Peringatan Momentum"] = "WASPADA - MOMENTUM SHORT"
+            elif momentum_awal == "POTENSI LONG":
+                row["Peringatan Momentum"] = "MOMENTUM SELARAS"
+            else:
+                row["Peringatan Momentum"] = "MOMENTUM NETRAL"
+
+        elif signal == "SHORT":
+            if momentum_awal == "POTENSI LONG":
+                row["Peringatan Momentum"] = "WASPADA - MOMENTUM LONG"
+            elif momentum_awal == "POTENSI SHORT":
+                row["Peringatan Momentum"] = "MOMENTUM SELARAS"
+            else:
+                row["Peringatan Momentum"] = "MOMENTUM NETRAL"
+
+        else:
+            row["Peringatan Momentum"] = "BELUM ADA SINYAL"
+
 
         row["Kesesuaian TF"] = (
             f"{max(long_votes, short_votes)}/5"
