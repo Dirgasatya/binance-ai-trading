@@ -997,6 +997,14 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
                     row["_candle_entry"] = analysis["price"]
                     row["_atr_15m"] = analysis["atr"]
 
+                    # Momentum Early Detection
+                    row["Momentum Awal"] = analysis["early_direction"]
+
+                    row["Skor Momentum Awal"] = (
+                        f'{analysis["early_long_points"]}/3 LONG | '
+                        f'{analysis["early_short_points"]}/3 SHORT'
+                        )
+
                 elif timeframe == "30m":
                     row["30 Menit"] = analysis["direction"]
 
