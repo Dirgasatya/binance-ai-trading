@@ -1395,3 +1395,47 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
         "Periksa kembali harga dan risiko secara manual. "
         "Sinyal bukan jaminan profit."
     )
+                 
+# ===== TES DATA HISTORIS OKX =====
+
+st.divider()
+st.subheader("TES DATA HISTORIS OKX")
+
+if st.button("TES AMBIL 300 CANDLE BTC 15M"):
+
+    try:
+        with st.spinner("Mengambil data historis dari OKX..."):
+
+            df_test = okx_get_historical_candles(
+                "BTC-USDT-SWAP",
+                "15m",
+                total_candles=300
+            )
+
+        st.success(
+            f"Berhasil mengambil {len(df_test)} candle historis."
+        )
+
+        st.write(
+            "Rentang waktu:",
+            pd.to_datetime(
+                df_test["timestamp"].iloc[0],
+                unit="ms",
+                utc=True
+            ),
+            "sampai",
+            pd.to_datetime(
+                df_test["timestamp"].iloc[-1],
+                unit="ms",
+                utc=True
+            )
+        )
+
+        st.dataframe(
+            df_test.tail(10),
+            use_container_width=True
+        )
+
+    except Exception as e:
+        st.error("Pengambilan data historis gagal.")
+        st.code(str(e))
