@@ -635,6 +635,92 @@ def okx_get_candles(symbol, timeframe):
         raise Exception("Candle selesai kurang dari 30")
 
     return df
+    
+def okx_get_historical_candles(
+    symbol,
+    timeframe,
+    total_candles=1200
+):
+    url = "https://www.okx.com/api/v5/market/history-candles"
+
+    collected = []
+    after = None
+
+    while len(collected) < total_candles:
+
+        remaining = total_candles - len(collected)
+
+        params = {
+            "instId": symbol,
+            "bar": timeframe,
+            "limit": str(min(300, remaining))
+        }
+
+        if after is not None:
+            params["after"] = after
+
+        response = requests.get(
+            url,
+            params=params,
+            timeout=20
+        )
+
+        response.raise_for_status()
+        result = response.json()
+
+        if result.get("code") != "0":
+            raise Exception(
+                result.get("msg", "Gagal mengambil histori OKX")
+            )
+
+        data = result.get("data", [])
+
+        if not data:
+            break
+
+        collected.extend(data)
+
+        oldest_timestamp = min(
+            int(item[0]) for item in data
+        )
+
+        if after == str(oldest_timestamp):
+            break
+
+        after = str(oldest_timestamp)
+
+        time.sleep(0.12)
+
+    if not collected:
+        raise Exception("Data historis OKX kosong")
+
+    df = pd.DataFrame(
+        collected,
+        columns=[
+            "timestamp", "open", "high", "low",
+            "close", "volume", "vol_currency",
+            "vol_quote", "confirm"
+        ]
+    )
+
+    df = df[df["confirm"] == "1"].copy()
+
+    for col in ["open", "high", "low", "close", "volume"]:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+
+    df["timestamp"] = pd.to_numeric(
+        df["timestamp"], errors="coerce"
+    )
+
+    df = (
+        df.dropna(subset=["timestamp", "close"])
+        .drop_duplicates(subset=["timestamp"])
+        .sort_values("timestamp")
+        .reset_index(drop=True)
+    )
+
+    return df
+
 
 
 def okx_get_top_100_symbols():
