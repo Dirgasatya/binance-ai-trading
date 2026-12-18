@@ -1090,6 +1090,20 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
                 price_distance = abs(
                     live_price - candle_entry
                 )
+                
+                # FRESH SIGNAL DETECTION
+                if price_distance <= atr_value * 0.25:
+                    row["Kualitas Entry"] = "SANGAT SEGAR"
+
+                elif price_distance <= atr_value * 0.50:
+                    row["Kualitas Entry"] = "SEGAR"
+
+                elif price_distance <= atr_value * 0.75:
+                    row["Kualitas Entry"] = "MENDEKATI BATAS"
+
+                else:
+                    row["Kualitas Entry"] = "TERLALU JAUH"
+
 
                 if price_distance > atr_value * 0.75:
 
