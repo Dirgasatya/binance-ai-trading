@@ -726,6 +726,7 @@ def okx_get_live_prices(symbols):
 
     return prices
 
+
 def okx_analyze_candles(df):
 
     close = df["close"]
@@ -760,8 +761,8 @@ def okx_analyze_candles(df):
     last_ema21 = float(ema21.iloc[-1])
     last_rsi = float(rsi.iloc[-1])
     last_macd = float(macd_hist.iloc[-1])
-    
-    # ATR 14 untuk mengukur volatilitas
+
+    # ATR 14
     high = df["high"]
     low = df["low"]
     previous_close = close.shift(1)
@@ -780,7 +781,7 @@ def okx_analyze_candles(df):
 
     last_atr = float(atr.iloc[-1])
 
-    
+    # Volume
     avg_volume = df["volume"].iloc[-21:-1].mean()
     current_volume = float(df["volume"].iloc[-1])
 
@@ -789,9 +790,63 @@ def okx_analyze_candles(df):
         if avg_volume > 0 else 0
     )
 
+    # Momentum utama
     momentum_pct = (
         (float(close.iloc[-1]) / float(close.iloc[-4]) - 1) * 100
     )
+
+    # =================================
+    # MOMENTUM EARLY DETECTION
+    # =================================
+
+    previous_ema9 = float(ema9.iloc[-2])
+    previous_rsi = float(rsi.iloc[-2])
+    previous_macd_hist = float(macd_hist.iloc[-2])
+
+    early_long_points = 0
+    early_short_points = 0
+
+    # EMA 9 mulai bergerak naik atau turun
+    if last_ema9 > previous_ema9:
+        early_long_points += 1
+    elif last_ema9 < previous_ema9:
+        early_short_points += 1
+
+    # MACD Histogram mulai menguat atau melemah
+    if last_macd > previous_macd_hist:
+        early_long_points += 1
+    elif last_macd < previous_macd_hist:
+        early_short_points += 1
+
+    # RSI mulai naik atau turun
+    if last_rsi > previous_rsi:
+        early_long_points += 1
+    elif last_rsi < previous_rsi:
+        early_short_points += 1
+
+    if (
+        early_long_points >= 2
+        and early_long_points > early_short_points
+    ):
+        early_direction = "POTENSI LONG"
+
+    elif (
+        early_short_points >= 2
+        and early_short_points > early_long_points
+    ):
+        early_direction = "POTENSI SHORT"
+
+    else:
+        early_direction = "NETRAL"
+
+    early_score = max(
+        early_long_points,
+        early_short_points
+    )
+
+    # =================================
+    # FILTER ARAH UTAMA - TETAP
+    # =================================
 
     long_points = 0
     short_points = 0
@@ -817,7 +872,8 @@ def okx_analyze_candles(df):
         direction = "SHORT"
     else:
         direction = "WAIT"
-            # ENTRY, STOP LOSS, DAN TAKE PROFIT
+
+    # Entry, SL dan TP dasar
     entry_price = last_price
     risk_distance = last_atr * 1.5
 
@@ -837,7 +893,6 @@ def okx_analyze_candles(df):
         take_profit_1 = 0
         take_profit_2 = 0
 
-    
     return {
         "price": last_price,
         "rsi": last_rsi,
@@ -850,7 +905,13 @@ def okx_analyze_candles(df):
         "entry": entry_price,
         "stop_loss": stop_loss,
         "take_profit_1": take_profit_1,
-        "take_profit_2": take_profit_2
+        "take_profit_2": take_profit_2,
+
+        # Data deteksi dini
+        "early_direction": early_direction,
+        "early_long_points": early_long_points,
+        "early_short_points": early_short_points,
+        "early_score": early_score
     }
 
 
