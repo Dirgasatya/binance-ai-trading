@@ -1175,16 +1175,16 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
 
 
         
-row["Konfirmasi Volume"] = (
-    f'{row["_long_volume"]}/5 LONG | '
-    f'{row["_short_volume"]}/5 SHORT'
-)
 
-row["Konfirmasi Momentum"] = (
-    f'{row["_long_momentum"]}/5 LONG | '
-    f'{row["_short_momentum"]}/5 SHORT'
-)
+        row["Konfirmasi Volume"] = (
+            f'{row["_long_volume"]}/5 LONG | '
+            f'{row["_short_volume"]}/5 SHORT'
+        )
 
+        row["Konfirmasi Momentum"] = (
+            f'{row["_long_momentum"]}/5 LONG | '
+            f'{row["_short_momentum"]}/5 SHORT'
+        )
 
         # Hapus kolom internal
         row.pop("_long_points", None)
@@ -1197,6 +1197,7 @@ row["Konfirmasi Momentum"] = (
         row.pop("_atr_15m", None)
 
         results.append(row)
+
 
     progress.empty()
     status.empty()
