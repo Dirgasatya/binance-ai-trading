@@ -955,6 +955,8 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
             "15 Menit": "ERROR",
             "30 Menit": "ERROR",
             "1 Jam": "ERROR",
+            "4 Jam": "WAIT",
+            "1 Hari": "WAIT",
             "Entry": None,
             "Stop Loss": None,
             "TP1": None,
@@ -1008,8 +1010,16 @@ if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
                 elif timeframe == "30m":
                     row["30 Menit"] = analysis["direction"]
 
+                
                 elif timeframe == "1H":
                     row["1 Jam"] = analysis["direction"]
+
+                elif timeframe == "4H":
+                    row["4 Jam"] = analysis["direction"]
+
+                elif timeframe == "1D":
+                    row["1 Hari"] = analysis["direction"]
+
 
             except Exception as e:
                 errors.append(f"{symbol} {timeframe}: {str(e)}")
