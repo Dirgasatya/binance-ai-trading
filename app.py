@@ -1002,6 +1002,115 @@ def okx_analyze_candles(df):
 
 
 
+def okx_prepare_backtest_features(df, timeframe):
+
+    df = df.copy()
+    df = df.sort_values("timestamp").reset_index(drop=True)
+
+    close = df["close"]
+    high = df["high"]
+    low = df["low"]
+    volume = df["volume"]
+
+    # EMA
+    ema9 = close.ewm(span=9, adjust=False).mean()
+    ema21 = close.ewm(span=21, adjust=False).mean()
+
+    # RSI 14 - mengikuti scanner LIVE
+    delta = close.diff()
+    gain = delta.clip(lower=0)
+    loss = -delta.clip(upper=0)
+
+    avg_gain = gain.ewm(
+        alpha=1/14, adjust=False, min_periods=14
+    ).mean()
+
+    avg_loss = loss.ewm(
+        alpha=1/14, adjust=False, min_periods=14
+    ).mean()
+
+    rs = avg_gain / avg_loss.replace(0, np.nan)
+    rsi = 100 - (100 / (1 + rs))
+
+    # MACD Histogram
+    ema12 = close.ewm(span=12, adjust=False).mean()
+    ema26 = close.ewm(span=26, adjust=False).mean()
+
+    macd = ema12 - ema26
+    macd_signal = macd.ewm(span=9, adjust=False).mean()
+    macd_hist = macd - macd_signal
+
+    # ATR 14
+    previous_close = close.shift(1)
+
+    tr = pd.concat([
+        high - low,
+        (high - previous_close).abs(),
+        (low - previous_close).abs()
+    ], axis=1).max(axis=1)
+
+    atr = tr.ewm(
+        alpha=1/14, adjust=False, min_periods=14
+    ).mean()
+
+    # Volume ratio: dibandingkan 20 candle sebelumnya
+    average_volume = volume.shift(1).rolling(20).mean()
+
+    volume_ratio = (
+        volume / average_volume.replace(0, np.nan)
+    )
+
+    # Momentum: sama dengan scanner LIVE
+    momentum_pct = (
+        close / close.shift(3) - 1
+    ) * 100
+
+    # Poin indikator
+    long_points = (
+        (ema9 > ema21).astype(int)
+        + (rsi > 50).astype(int)
+        + (macd_hist > 0).astype(int)
+    )
+
+    short_points = (
+        (ema9 < ema21).astype(int)
+        + (rsi < 50).astype(int)
+        + (macd_hist < 0).astype(int)
+    )
+
+    direction = np.where(
+        long_points == 3,
+        "LONG",
+        np.where(
+            short_points == 3,
+            "SHORT",
+            "WAIT"
+        )
+    )
+
+    # Waktu penutupan candle
+    timeframe_ms = {
+        "15m": 15 * 60 * 1000,
+        "30m": 30 * 60 * 1000,
+        "1H": 60 * 60 * 1000,
+        "4H": 4 * 60 * 60 * 1000,
+        "1D": 24 * 60 * 60 * 1000
+    }
+
+    df["close_time"] = (
+        df["timestamp"] + timeframe_ms[timeframe]
+    )
+
+    df["direction"] = direction
+    df["long_points"] = long_points
+    df["short_points"] = short_points
+    df["volume_ratio"] = volume_ratio
+    df["momentum_pct"] = momentum_pct
+    df["atr"] = atr
+    df["rsi"] = rsi
+
+    return df
+
 
 if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
              use_container_width=True):
