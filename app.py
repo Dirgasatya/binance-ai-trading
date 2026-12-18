@@ -583,7 +583,7 @@ OKX_SYMBOLS = [
     "LTC-USDT-SWAP"
 ]
 
-OKX_TIMEFRAMES = ["15m", "30m", "1H"]
+OKX_TIMEFRAMES = ["15m", "30m", "1H", "4H", "1D"]
 
 
 def okx_get_candles(symbol, timeframe):
