@@ -1630,13 +1630,14 @@ st.divider()
 st.subheader("TES PENGGABUNGAN DATA BACKTEST")
 
 if st.button("UJI PENGGABUNGAN 5 TIMEFRAME BTC"):
-            jumlah = {
-            "15m": 3000,
-            "30m": 3000,
-            "1H": 1200,
-            "4H": 1200,
-            "1D": 1200
-        }
+
+    jumlah = {
+        "15m": 3000,
+        "30m": 3000,
+        "1H": 1200,
+        "4H": 1200,
+        "1D": 1200
+    }
 
     try:
         timeframes = ["15m", "30m", "1H", "4H", "1D"]
@@ -1652,11 +1653,9 @@ if st.button("UJI PENGGABUNGAN 5 TIMEFRAME BTC"):
                 total_candles=jumlah[timeframe]
             )
 
-            dataframes[timeframe] = (
-                okx_prepare_backtest_features(
-                    df,
-                    timeframe
-                )
+            dataframes[timeframe] = okx_prepare_backtest_features(
+                df,
+                timeframe
             )
 
             progress.progress((i + 1) / len(timeframes))
@@ -1687,4 +1686,3 @@ if st.button("UJI PENGGABUNGAN 5 TIMEFRAME BTC"):
     except Exception as e:
         st.error("Penggabungan timeframe gagal")
         st.exception(e)
-
