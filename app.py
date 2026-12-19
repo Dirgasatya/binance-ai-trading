@@ -987,6 +987,135 @@ def okx_merge_backtest_timeframes(dataframes):
         )
 
     return base.reset_index(drop=True)
+    # ===== MESIN SINYAL HISTORIS BACKTEST =====
+
+def okx_generate_backtest_signals(merged):
+
+    df = merged.copy()
+
+    timeframes = ["15m", "30m", "1H", "4H", "1D"]
+
+    # HITUNG VOTE LONG DAN SHORT
+    df["long_votes"] = sum(
+        (df[f"direction_{tf}"] == "LONG").astype(int)
+        for tf in timeframes
+    )
+
+    df["short_votes"] = sum(
+        (df[f"direction_{tf}"] == "SHORT").astype(int)
+        for tf in timeframes
+    )
+
+    # HITUNG SKOR 5 TIMEFRAME
+    long_points = sum(
+        df[f"long_points_{tf}"].fillna(0)
+        for tf in timeframes
+    )
+
+    short_points = sum(
+        df[f"short_points_{tf}"].fillna(0)
+        for tf in timeframes
+    )
+
+    df["long_score"] = (long_points / 15 * 100).round().astype(int)
+    df["short_score"] = (short_points / 15 * 100).round().astype(int)
+
+    # KONFIRMASI VOLUME
+    df["long_volume"] = sum(
+        (
+            (df[f"volume_ratio_{tf}"] >= 1.2)
+            & (df[f"momentum_pct_{tf}"] > 0)
+        ).astype(int)
+        for tf in timeframes
+    )
+
+    df["short_volume"] = sum(
+        (
+            (df[f"volume_ratio_{tf}"] >= 1.2)
+            & (df[f"momentum_pct_{tf}"] < 0)
+        ).astype(int)
+        for tf in timeframes
+    )
+
+    # KONFIRMASI MOMENTUM
+    df["long_momentum"] = sum(
+        (df[f"momentum_pct_{tf}"] > 0).astype(int)
+        for tf in timeframes
+    )
+
+    df["short_momentum"] = sum(
+        (df[f"momentum_pct_{tf}"] < 0).astype(int)
+        for tf in timeframes
+    )
+
+    # FILTER KONFIRMASI ASLI - TIDAK DIUBAH
+    long_condition = (
+        (df["long_votes"] >= 2)
+        & (df["long_score"] >= 67)
+        & ((df["long_score"] - df["short_score"]) >= 20)
+        & (df["long_volume"] >= 2)
+        & (df["long_momentum"] >= 2)
+    )
+
+    short_condition = (
+        (df["short_votes"] >= 2)
+        & (df["short_score"] >= 67)
+        & ((df["short_score"] - df["long_score"]) >= 20)
+        & (df["short_volume"] >= 2)
+        & (df["short_momentum"] >= 2)
+    )
+
+    df["Sinyal"] = "WAIT"
+    df.loc[long_condition, "Sinyal"] = "LONG"
+    df.loc[short_condition, "Sinyal"] = "SHORT"
+
+    # ===== EVALUASI KESEARAHAN TIMEFRAME =====
+
+    df["TF Searah"] = 0
+
+    for tf in timeframes:
+        df["TF Searah"] += (
+            (df[f"direction_{tf}"] == df["Sinyal"])
+            & (df["Sinyal"].isin(["LONG", "SHORT"]))
+        ).astype(int)
+
+    # KONFIRMASI TIMEFRAME BESAR
+    df["Konfirmasi 4H"] = (
+        df["direction_4H"] == df["Sinyal"]
+    ) & df["Sinyal"].isin(["LONG", "SHORT"])
+
+    df["Konfirmasi 1D"] = (
+        df["direction_1D"] == df["Sinyal"]
+    ) & df["Sinyal"].isin(["LONG", "SHORT"])
+
+    # SEMUA TIMEFRAME SEARAH
+    df["Semua TF Searah"] = (
+        (df["TF Searah"] == 5)
+        & df["Sinyal"].isin(["LONG", "SHORT"])
+    )
+
+    # KATEGORI KONFIRMASI
+    df["Kategori TF"] = "WAIT"
+
+    df.loc[
+        (df["Sinyal"].isin(["LONG", "SHORT"]))
+        & (df["TF Searah"] >= 4),
+        "Kategori TF"
+    ] = "KUAT"
+
+    df.loc[
+        (df["Sinyal"].isin(["LONG", "SHORT"]))
+        & (df["TF Searah"] == 3),
+        "Kategori TF"
+    ] = "SEDANG"
+
+    df.loc[
+        (df["Sinyal"].isin(["LONG", "SHORT"]))
+        & (df["TF Searah"] == 2),
+        "Kategori TF"
+    ] = "MINIMAL"
+
+    return df
 def okx_backtest_one_symbol(symbol):
 
     timeframes = ["15m", "30m", "1H", "4H", "1D"]
@@ -1994,136 +2123,6 @@ if st.button("UJI PENGGABUNGAN 5 TIMEFRAME BTC"):
     except Exception as e:
         st.error("Penggabungan timeframe gagal")
         st.exception(e)
-        
-# ===== MESIN SINYAL HISTORIS BACKTEST =====
-
-def okx_generate_backtest_signals(merged):
-
-    df = merged.copy()
-
-    timeframes = ["15m", "30m", "1H", "4H", "1D"]
-
-    # HITUNG VOTE LONG DAN SHORT
-    df["long_votes"] = sum(
-        (df[f"direction_{tf}"] == "LONG").astype(int)
-        for tf in timeframes
-    )
-
-    df["short_votes"] = sum(
-        (df[f"direction_{tf}"] == "SHORT").astype(int)
-        for tf in timeframes
-    )
-
-    # HITUNG SKOR 5 TIMEFRAME
-    long_points = sum(
-        df[f"long_points_{tf}"].fillna(0)
-        for tf in timeframes
-    )
-
-    short_points = sum(
-        df[f"short_points_{tf}"].fillna(0)
-        for tf in timeframes
-    )
-
-    df["long_score"] = (long_points / 15 * 100).round().astype(int)
-    df["short_score"] = (short_points / 15 * 100).round().astype(int)
-
-    # KONFIRMASI VOLUME
-    df["long_volume"] = sum(
-        (
-            (df[f"volume_ratio_{tf}"] >= 1.2)
-            & (df[f"momentum_pct_{tf}"] > 0)
-        ).astype(int)
-        for tf in timeframes
-    )
-
-    df["short_volume"] = sum(
-        (
-            (df[f"volume_ratio_{tf}"] >= 1.2)
-            & (df[f"momentum_pct_{tf}"] < 0)
-        ).astype(int)
-        for tf in timeframes
-    )
-
-    # KONFIRMASI MOMENTUM
-    df["long_momentum"] = sum(
-        (df[f"momentum_pct_{tf}"] > 0).astype(int)
-        for tf in timeframes
-    )
-
-    df["short_momentum"] = sum(
-        (df[f"momentum_pct_{tf}"] < 0).astype(int)
-        for tf in timeframes
-    )
-
-    # FILTER KONFIRMASI ASLI - TIDAK DIUBAH
-    long_condition = (
-        (df["long_votes"] >= 2)
-        & (df["long_score"] >= 67)
-        & ((df["long_score"] - df["short_score"]) >= 20)
-        & (df["long_volume"] >= 2)
-        & (df["long_momentum"] >= 2)
-    )
-
-    short_condition = (
-        (df["short_votes"] >= 2)
-        & (df["short_score"] >= 67)
-        & ((df["short_score"] - df["long_score"]) >= 20)
-        & (df["short_volume"] >= 2)
-        & (df["short_momentum"] >= 2)
-    )
-
-    df["Sinyal"] = "WAIT"
-    df.loc[long_condition, "Sinyal"] = "LONG"
-    df.loc[short_condition, "Sinyal"] = "SHORT"
-
-    # ===== EVALUASI KESEARAHAN TIMEFRAME =====
-
-    df["TF Searah"] = 0
-
-    for tf in timeframes:
-        df["TF Searah"] += (
-            (df[f"direction_{tf}"] == df["Sinyal"])
-            & (df["Sinyal"].isin(["LONG", "SHORT"]))
-        ).astype(int)
-
-    # KONFIRMASI TIMEFRAME BESAR
-    df["Konfirmasi 4H"] = (
-        df["direction_4H"] == df["Sinyal"]
-    ) & df["Sinyal"].isin(["LONG", "SHORT"])
-
-    df["Konfirmasi 1D"] = (
-        df["direction_1D"] == df["Sinyal"]
-    ) & df["Sinyal"].isin(["LONG", "SHORT"])
-
-    # SEMUA TIMEFRAME SEARAH
-    df["Semua TF Searah"] = (
-        (df["TF Searah"] == 5)
-        & df["Sinyal"].isin(["LONG", "SHORT"])
-    )
-
-    # KATEGORI KONFIRMASI
-    df["Kategori TF"] = "WAIT"
-
-    df.loc[
-        (df["Sinyal"].isin(["LONG", "SHORT"]))
-        & (df["TF Searah"] >= 4),
-        "Kategori TF"
-    ] = "KUAT"
-
-    df.loc[
-        (df["Sinyal"].isin(["LONG", "SHORT"]))
-        & (df["TF Searah"] == 3),
-        "Kategori TF"
-    ] = "SEDANG"
-
-    df.loc[
-        (df["Sinyal"].isin(["LONG", "SHORT"]))
-        & (df["TF Searah"] == 2),
-        "Kategori TF"
-    ] = "MINIMAL"
-
-    return df
     
 
 # ===== SIMULASI BACKTEST DENGAN BIAYA TRANSAKSI =====
