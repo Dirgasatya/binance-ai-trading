@@ -1948,7 +1948,7 @@ def okx_simulate_backtest(
             net_profit = None
             exit_time = None
 
-        trades.append({
+                trades.append({
             "Sinyal": signal,
             "Waktu Sinyal": df.loc[i, "close_time"],
             "Waktu Entry": df.loc[entry_index, "timestamp"],
@@ -1962,7 +1962,14 @@ def okx_simulate_backtest(
             "Profit Kotor (%)": pnl_percent,
             "Fee (%)": fee_percent,
             "Estimasi Slippage (%)": slippage_percent,
-            "Profit Bersih (%)": net_profit
+            "Profit Bersih (%)": net_profit,
+
+            # DATA EVALUASI TIMEFRAME
+            "TF Searah": int(df.loc[i, "TF Searah"]),
+            "Konfirmasi 4H": bool(df.loc[i, "Konfirmasi 4H"]),
+            "Konfirmasi 1D": bool(df.loc[i, "Konfirmasi 1D"]),
+            "Semua TF Searah": bool(df.loc[i, "Semua TF Searah"]),
+            "Kategori TF": df.loc[i, "Kategori TF"]
         })
 
         if exit_price is None:
