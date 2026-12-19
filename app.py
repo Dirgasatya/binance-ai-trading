@@ -1116,6 +1116,160 @@ def okx_generate_backtest_signals(merged):
     ] = "MINIMAL"
 
     return df
+    # ===== SIMULASI BACKTEST DENGAN BIAYA TRANSAKSI =====
+
+def okx_simulate_backtest(
+    merged,
+    target_r=1.5,
+    fee_rate=0.0005,
+    slippage_rate=0.0002
+):
+
+    df = merged.copy().reset_index(drop=True)
+    trades = []
+
+    next_index = 0
+
+    for i in range(len(df) - 1):
+
+        if i < next_index:
+            continue
+
+        signal = df.loc[i, "Sinyal"]
+
+        if signal not in ["LONG", "SHORT"]:
+            continue
+
+        # ENTRY PADA OPEN CANDLE BERIKUTNYA
+        entry_index = i + 1
+        raw_entry = float(df.loc[entry_index, "open"])
+        atr = df.loc[i, "atr_15m"]
+
+        if pd.isna(atr) or atr <= 0 or raw_entry <= 0:
+            continue
+
+        # SLIPPAGE ENTRY
+        if signal == "LONG":
+            entry = raw_entry * (1 + slippage_rate)
+        else:
+            entry = raw_entry * (1 - slippage_rate)
+
+        # MULTIPLIER ATR BALANCED
+        atr_percent = (float(atr) / entry) * 100
+
+        if atr_percent < 0.5:
+            multiplier = 2.0
+        elif atr_percent <= 1.2:
+            multiplier = 1.8
+        else:
+            multiplier = 2.2
+
+        risk = float(atr) * multiplier
+
+        if signal == "LONG":
+            sl = entry - risk
+            tp = entry + (risk * target_r)
+        else:
+            sl = entry + risk
+            tp = entry - (risk * target_r)
+
+        exit_price = None
+        exit_index = None
+        status = "BELUM SELESAI"
+
+        # PERIKSA PERGERAKAN HARGA SETELAH ENTRY
+        for j in range(entry_index, len(df)):
+
+            high = float(df.loc[j, "high"])
+            low = float(df.loc[j, "low"])
+
+            if signal == "LONG":
+                sl_hit = low <= sl
+                tp_hit = high >= tp
+            else:
+                sl_hit = high >= sl
+                tp_hit = low <= tp
+
+            # ASUMSI KONSERVATIF: SL DIDAHULUKAN
+            if sl_hit:
+                raw_exit = sl
+                status = "SL"
+
+            elif tp_hit:
+                raw_exit = tp
+                status = "TP"
+
+            else:
+                continue
+
+            # SLIPPAGE EXIT
+            if signal == "LONG":
+                exit_price = raw_exit * (1 - slippage_rate)
+            else:
+                exit_price = raw_exit * (1 + slippage_rate)
+
+            exit_index = j
+            break
+
+        # HITUNG HASIL TRANSAKSI
+        if exit_price is not None:
+
+            if signal == "LONG":
+                pnl_percent = (
+                    (exit_price - entry) / entry
+                ) * 100
+            else:
+                pnl_percent = (
+                    (entry - exit_price) / entry
+                ) * 100
+
+            # FEE ENTRY + EXIT
+            fee_percent = fee_rate * 2 * 100
+
+            # SLIPPAGE SUDAH DIPERHITUNGKAN
+            # DALAM HARGA ENTRY DAN EXIT
+            slippage_percent = slippage_rate * 2 * 100
+
+            net_profit = pnl_percent - fee_percent
+
+            next_index = exit_index + 1
+            exit_time = df.loc[exit_index, "close_time"]
+
+        else:
+            pnl_percent = None
+            fee_percent = None
+            slippage_percent = None
+            net_profit = None
+            exit_time = None
+
+        trades.append({
+            "Sinyal": signal,
+            "Waktu Sinyal": df.loc[i, "close_time"],
+            "Waktu Entry": df.loc[entry_index, "timestamp"],
+            "Harga Entry": entry,
+            "Stop Loss": sl,
+            "Take Profit": tp,
+            "Target R": target_r,
+            "Harga Exit": exit_price,
+            "Waktu Exit": exit_time,
+            "Status": status,
+            "Profit Kotor (%)": pnl_percent,
+            "Fee (%)": fee_percent,
+            "Estimasi Slippage (%)": slippage_percent,
+            "Profit Bersih (%)": net_profit,
+
+            # DATA EVALUASI TIMEFRAME
+            "TF Searah": int(df.loc[i, "TF Searah"]),
+            "Konfirmasi 4H": bool(df.loc[i, "Konfirmasi 4H"]),
+            "Konfirmasi 1D": bool(df.loc[i, "Konfirmasi 1D"]),
+            "Semua TF Searah": bool(df.loc[i, "Semua TF Searah"]),
+            "Kategori TF": df.loc[i, "Kategori TF"]
+        })
+
+        if exit_price is None:
+            break
+
+    return pd.DataFrame(trades)
 def okx_backtest_one_symbol(symbol):
 
     timeframes = ["15m", "30m", "1H", "4H", "1D"]
@@ -2123,162 +2277,6 @@ if st.button("UJI PENGGABUNGAN 5 TIMEFRAME BTC"):
     except Exception as e:
         st.error("Penggabungan timeframe gagal")
         st.exception(e)
-    
-
-# ===== SIMULASI BACKTEST DENGAN BIAYA TRANSAKSI =====
-
-def okx_simulate_backtest(
-    merged,
-    target_r=1.5,
-    fee_rate=0.0005,
-    slippage_rate=0.0002
-):
-
-    df = merged.copy().reset_index(drop=True)
-    trades = []
-
-    next_index = 0
-
-    for i in range(len(df) - 1):
-
-        if i < next_index:
-            continue
-
-        signal = df.loc[i, "Sinyal"]
-
-        if signal not in ["LONG", "SHORT"]:
-            continue
-
-        # ENTRY PADA OPEN CANDLE BERIKUTNYA
-        entry_index = i + 1
-        raw_entry = float(df.loc[entry_index, "open"])
-        atr = df.loc[i, "atr_15m"]
-
-        if pd.isna(atr) or atr <= 0 or raw_entry <= 0:
-            continue
-
-        # SLIPPAGE ENTRY
-        if signal == "LONG":
-            entry = raw_entry * (1 + slippage_rate)
-        else:
-            entry = raw_entry * (1 - slippage_rate)
-
-        # MULTIPLIER ATR BALANCED
-        atr_percent = (float(atr) / entry) * 100
-
-        if atr_percent < 0.5:
-            multiplier = 2.0
-        elif atr_percent <= 1.2:
-            multiplier = 1.8
-        else:
-            multiplier = 2.2
-
-        risk = float(atr) * multiplier
-
-        if signal == "LONG":
-            sl = entry - risk
-            tp = entry + (risk * target_r)
-        else:
-            sl = entry + risk
-            tp = entry - (risk * target_r)
-
-        exit_price = None
-        exit_index = None
-        status = "BELUM SELESAI"
-
-        # PERIKSA PERGERAKAN HARGA SETELAH ENTRY
-        for j in range(entry_index, len(df)):
-
-            high = float(df.loc[j, "high"])
-            low = float(df.loc[j, "low"])
-
-            if signal == "LONG":
-                sl_hit = low <= sl
-                tp_hit = high >= tp
-            else:
-                sl_hit = high >= sl
-                tp_hit = low <= tp
-
-            # ASUMSI KONSERVATIF: SL DIDAHULUKAN
-            if sl_hit:
-                raw_exit = sl
-                status = "SL"
-
-            elif tp_hit:
-                raw_exit = tp
-                status = "TP"
-
-            else:
-                continue
-
-            # SLIPPAGE EXIT
-            if signal == "LONG":
-                exit_price = raw_exit * (1 - slippage_rate)
-            else:
-                exit_price = raw_exit * (1 + slippage_rate)
-
-            exit_index = j
-            break
-
-        # HITUNG HASIL TRANSAKSI
-        if exit_price is not None:
-
-            if signal == "LONG":
-                pnl_percent = (
-                    (exit_price - entry) / entry
-                ) * 100
-            else:
-                pnl_percent = (
-                    (entry - exit_price) / entry
-                ) * 100
-
-            # FEE ENTRY + EXIT
-            fee_percent = fee_rate * 2 * 100
-
-            # SLIPPAGE SUDAH DIPERHITUNGKAN
-            # DALAM HARGA ENTRY DAN EXIT
-            slippage_percent = slippage_rate * 2 * 100
-
-            net_profit = pnl_percent - fee_percent
-
-            next_index = exit_index + 1
-            exit_time = df.loc[exit_index, "close_time"]
-
-        else:
-            pnl_percent = None
-            fee_percent = None
-            slippage_percent = None
-            net_profit = None
-            exit_time = None
-
-        trades.append({
-            "Sinyal": signal,
-            "Waktu Sinyal": df.loc[i, "close_time"],
-            "Waktu Entry": df.loc[entry_index, "timestamp"],
-            "Harga Entry": entry,
-            "Stop Loss": sl,
-            "Take Profit": tp,
-            "Target R": target_r,
-            "Harga Exit": exit_price,
-            "Waktu Exit": exit_time,
-            "Status": status,
-            "Profit Kotor (%)": pnl_percent,
-            "Fee (%)": fee_percent,
-            "Estimasi Slippage (%)": slippage_percent,
-            "Profit Bersih (%)": net_profit,
-
-            # DATA EVALUASI TIMEFRAME
-            "TF Searah": int(df.loc[i, "TF Searah"]),
-            "Konfirmasi 4H": bool(df.loc[i, "Konfirmasi 4H"]),
-            "Konfirmasi 1D": bool(df.loc[i, "Konfirmasi 1D"]),
-            "Semua TF Searah": bool(df.loc[i, "Semua TF Searah"]),
-            "Kategori TF": df.loc[i, "Kategori TF"]
-        })
-
-        if exit_price is None:
-            break
-
-    return pd.DataFrame(trades)
 
 
 # ===== ANALISIS EQUITY CURVE DAN MAXIMUM DRAWDOWN =====
