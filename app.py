@@ -2261,6 +2261,24 @@ def okx_analyze_timeframe_alignment(trades):
         })
 
     return pd.DataFrame(hasil)
+    
+# ===== PEMBAGIAN DATA BACKTEST KRONOLOGIS =====
+
+def okx_split_backtest_periods(signals, train_ratio=0.70):
+
+    if signals.empty:
+        raise ValueError("Data backtest kosong.")
+
+    if len(signals) < 20:
+        raise ValueError("Data terlalu sedikit untuk pengujian.")
+
+    split_index = int(len(signals) * train_ratio)
+
+    periode_awal = signals.iloc[:split_index].copy()
+    periode_akhir = signals.iloc[split_index:].copy()
+
+    return periode_awal, periode_akhir
+
 
     
 
