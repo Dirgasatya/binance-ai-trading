@@ -2334,30 +2334,30 @@ if st.button("JALANKAN BACKTEST TP1 DAN TP2", type="primary"):
         performa_tp1 = okx_analyze_performance(hasil_tp1)
         performa_tp2 = okx_analyze_performance(hasil_tp2)
         
-# ANALISIS JUMLAH TIMEFRAME SEARAH
-alignment_tp1 = okx_analyze_timeframe_alignment(
-    hasil_tp1
-)
-
-alignment_tp2 = okx_analyze_timeframe_alignment(
-    hasil_tp2
-)
-
-st.subheader("ANALISIS JUMLAH TIMEFRAME SEARAH")
-
-st.markdown("### TP1 - Target 1,5R")
-st.dataframe(
-    alignment_tp1,
-    use_container_width=True,
-    hide_index=True
-)
-
-st.markdown("### TP2 - Target 2,5R")
-st.dataframe(
-    alignment_tp2,
-    use_container_width=True,
-    hide_index=True
-)
+        # ANALISIS JUMLAH TIMEFRAME SEARAH
+        alignment_tp1 = okx_analyze_timeframe_alignment(
+            hasil_tp1
+        )
+        
+        alignment_tp2 = okx_analyze_timeframe_alignment(
+            hasil_tp2
+        )
+        
+        st.subheader("ANALISIS JUMLAH TIMEFRAME SEARAH")
+        
+        st.markdown("### TP1 - Target 1,5R")
+        st.dataframe(
+            alignment_tp1,
+            use_container_width=True,
+            hide_index=True
+        )
+        
+        st.markdown("### TP2 - Target 2,5R")
+        st.dataframe(
+            alignment_tp2,
+            use_container_width=True,
+            hide_index=True
+        )
 
                 # ANALISIS KATEGORI TIMEFRAME
         analisis_tf_tp1 = okx_analyze_timeframe_category(
