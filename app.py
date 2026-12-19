@@ -2164,6 +2164,21 @@ if st.button("JALANKAN BACKTEST TP1 DAN TP2", type="primary"):
             hasil_tp1,
             initial_balance=100
         )
+                # ANALISIS PERFORMA TP1 DAN TP2
+        performa_tp1 = okx_analyze_performance(hasil_tp1)
+        performa_tp2 = okx_analyze_performance(hasil_tp2)
+
+        st.subheader("ANALISIS PERFORMA STRATEGI")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.markdown("### TP1")
+            st.json(performa_tp1)
+
+        with col2:
+            st.markdown("### TP2")
+            st.json(performa_tp2)
 
         hasil_tp2, metrik_tp2 = okx_analyze_equity(
             hasil_tp2,
