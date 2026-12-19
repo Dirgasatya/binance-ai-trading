@@ -2413,6 +2413,39 @@ if st.button("JALANKAN BACKTEST TP1 DAN TP2", type="primary"):
         performa_akhir_tp2 = okx_analyze_performance(
             akhir_tp2
         )
+        
+        # ===== ANALISIS TIMEFRAME PER PERIODE =====
+
+        tf_awal_tp1 = okx_analyze_timeframe_alignment(
+            awal_tp1
+        )
+
+        tf_awal_tp2 = okx_analyze_timeframe_alignment(
+            awal_tp2
+        )
+
+        tf_akhir_tp1 = okx_analyze_timeframe_alignment(
+            akhir_tp1
+        )
+
+        tf_akhir_tp2 = okx_analyze_timeframe_alignment(
+            akhir_tp2
+        )
+
+        st.subheader("KONSISTENSI TIMEFRAME PER PERIODE")
+
+        st.markdown("### Periode Awal - TP1")
+        st.dataframe(tf_awal_tp1, use_container_width=True)
+
+        st.markdown("### Periode Awal - TP2")
+        st.dataframe(tf_awal_tp2, use_container_width=True)
+
+        st.markdown("### Periode Akhir - TP1")
+        st.dataframe(tf_akhir_tp1, use_container_width=True)
+
+        st.markdown("### Periode Akhir - TP2")
+        st.dataframe(tf_akhir_tp2, use_container_width=True)
+
 
         # TAMPILKAN HASIL
         st.subheader("UJI KONSISTENSI STRATEGI")
