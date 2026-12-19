@@ -1774,3 +1774,119 @@ def okx_generate_backtest_signals(merged):
     df.loc[short_condition, "Sinyal"] = "SHORT"
 
     return df
+    
+# ===== SIMULASI ENTRY, SL, TP BACKTEST =====
+
+def okx_simulate_backtest(merged, target_r=1.5):
+
+    df = merged.copy().reset_index(drop=True)
+    trades = []
+
+    next_index = 0
+
+    for i in range(len(df) - 1):
+
+        if i < next_index:
+            continue
+
+        signal = df.loc[i, "Sinyal"]
+
+        if signal not in ["LONG", "SHORT"]:
+            continue
+
+        # ENTRY PADA OPEN CANDLE BERIKUTNYA
+        entry_index = i + 1
+        entry = float(df.loc[entry_index, "open"])
+        atr = df.loc[i, "atr_15m"]
+
+        if pd.isna(atr) or atr <= 0 or entry <= 0:
+            continue
+
+        # MULTIPLIER ATR BALANCED
+        atr_percent = (float(atr) / entry) * 100
+
+        if atr_percent < 0.5:
+            multiplier = 2.0
+        elif atr_percent <= 1.2:
+            multiplier = 1.8
+        else:
+            multiplier = 2.2
+
+        risk = float(atr) * multiplier
+
+        if signal == "LONG":
+            sl = entry - risk
+            tp = entry + (risk * target_r)
+        else:
+            sl = entry + risk
+            tp = entry - (risk * target_r)
+
+        exit_price = None
+        exit_index = None
+        status = "BELUM SELESAI"
+
+        # PERIKSA PERGERAKAN HARGA SETELAH ENTRY
+        for j in range(entry_index, len(df)):
+
+            high = float(df.loc[j, "high"])
+            low = float(df.loc[j, "low"])
+
+            if signal == "LONG":
+                sl_hit = low <= sl
+                tp_hit = high >= tp
+            else:
+                sl_hit = high >= sl
+                tp_hit = low <= tp
+
+            # JIKA SL DAN TP TERSENTUH BERSAMA
+            # ASUMSI KONSERVATIF: SL LEBIH DAHULU
+            if sl_hit:
+                exit_price = sl
+                exit_index = j
+                status = "SL"
+                break
+
+            if tp_hit:
+                exit_price = tp
+                exit_index = j
+                status = "TP"
+                break
+
+        # CATAT TRANSAKSI
+        if exit_price is not None:
+
+            if signal == "LONG":
+                pnl_percent = (
+                    (exit_price - entry) / entry
+                ) * 100
+            else:
+                pnl_percent = (
+                    (entry - exit_price) / entry
+                ) * 100
+
+            next_index = exit_index + 1
+
+            exit_time = df.loc[exit_index, "close_time"]
+
+        else:
+            pnl_percent = None
+            exit_time = None
+
+        trades.append({
+            "Sinyal": signal,
+            "Waktu Sinyal": df.loc[i, "close_time"],
+            "Waktu Entry": df.loc[entry_index, "timestamp"],
+            "Harga Entry": entry,
+            "Stop Loss": sl,
+            "Take Profit": tp,
+            "Target R": target_r,
+            "Harga Exit": exit_price,
+            "Waktu Exit": exit_time,
+            "Status": status,
+            "Profit (%)": pnl_percent
+        })
+
+        if exit_price is None:
+            break
+
+    return pd.DataFrame(trades)
