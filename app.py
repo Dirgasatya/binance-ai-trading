@@ -2276,6 +2276,30 @@ if st.button("JALANKAN BACKTEST TP1 DAN TP2", type="primary"):
                 # ANALISIS PERFORMA TP1 DAN TP2
         performa_tp1 = okx_analyze_performance(hasil_tp1)
         performa_tp2 = okx_analyze_performance(hasil_tp2)
+                # ANALISIS KATEGORI TIMEFRAME
+        analisis_tf_tp1 = okx_analyze_timeframe_category(
+            hasil_tp1
+        )
+
+        analisis_tf_tp2 = okx_analyze_timeframe_category(
+            hasil_tp2
+        )
+
+        st.subheader("ANALISIS KUALITAS TIMEFRAME")
+
+        st.markdown("### TP1 - Target 1,5R")
+        st.dataframe(
+            analisis_tf_tp1,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.markdown("### TP2 - Target 2,5R")
+        st.dataframe(
+            analisis_tf_tp2,
+            use_container_width=True,
+            hide_index=True
+        )
 
         st.subheader("ANALISIS PERFORMA STRATEGI")
 
