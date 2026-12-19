@@ -1923,13 +1923,6 @@ def okx_simulate_backtest(
             break
 
     return pd.DataFrame(trades)
-    
-def okx_simulate_backtest(merged, target_r=1.5):
-
-    # Isi fungsi simulator Anda yang sudah ada
-    # Jangan dihapus atau diganti
-
-    return pd.DataFrame(trades)
 
 
 # ===== ANALISIS EQUITY CURVE DAN MAXIMUM DRAWDOWN =====
