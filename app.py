@@ -942,6 +942,51 @@ def okx_prepare_backtest_features(df, timeframe):
     df["rsi"] = rsi
 
     return df
+def okx_merge_backtest_timeframes(dataframes):
+
+    base = dataframes["15m"].copy()
+    base = base.sort_values("close_time").reset_index(drop=True)
+
+    base = base.rename(columns={
+        "direction": "direction_15m",
+        "long_points": "long_points_15m",
+        "short_points": "short_points_15m",
+        "volume_ratio": "volume_ratio_15m",
+        "momentum_pct": "momentum_pct_15m",
+        "atr": "atr_15m"
+    })
+
+    for timeframe in ["30m", "1H", "4H", "1D"]:
+
+        higher = dataframes[timeframe].copy()
+
+        higher = higher[[
+            "close_time",
+            "direction",
+            "long_points",
+            "short_points",
+            "volume_ratio",
+            "momentum_pct"
+        ]].copy()
+
+        higher = higher.rename(columns={
+            "direction": f"direction_{timeframe}",
+            "long_points": f"long_points_{timeframe}",
+            "short_points": f"short_points_{timeframe}",
+            "volume_ratio": f"volume_ratio_{timeframe}",
+            "momentum_pct": f"momentum_pct_{timeframe}"
+        })
+
+        higher = higher.sort_values("close_time")
+
+        base = pd.merge_asof(
+            base.sort_values("close_time"),
+            higher,
+            on="close_time",
+            direction="backward"
+        )
+
+    return base.reset_index(drop=True)
 def okx_backtest_one_symbol(symbol):
 
     timeframes = ["15m", "30m", "1H", "4H", "1D"]
@@ -1416,53 +1461,6 @@ def okx_analyze_candles(df):
         "early_short_points": early_short_points,
         "early_score": early_score
     }
-    
-def okx_merge_backtest_timeframes(dataframes):
-
-    base = dataframes["15m"].copy()
-    base = base.sort_values("close_time").reset_index(drop=True)
-
-    base = base.rename(columns={
-        "direction": "direction_15m",
-        "long_points": "long_points_15m",
-        "short_points": "short_points_15m",
-        "volume_ratio": "volume_ratio_15m",
-        "momentum_pct": "momentum_pct_15m",
-        "atr": "atr_15m"
-    })
-
-    for timeframe in ["30m", "1H", "4H", "1D"]:
-
-        higher = dataframes[timeframe].copy()
-
-        higher = higher[[
-            "close_time",
-            "direction",
-            "long_points",
-            "short_points",
-            "volume_ratio",
-            "momentum_pct"
-        ]].copy()
-
-        higher = higher.rename(columns={
-            "direction": f"direction_{timeframe}",
-            "long_points": f"long_points_{timeframe}",
-            "short_points": f"short_points_{timeframe}",
-            "volume_ratio": f"volume_ratio_{timeframe}",
-            "momentum_pct": f"momentum_pct_{timeframe}"
-        })
-
-        higher = higher.sort_values("close_time")
-
-        base = pd.merge_asof(
-            base.sort_values("close_time"),
-            higher,
-            on="close_time",
-            direction="backward"
-        )
-
-    return base.reset_index(drop=True)
-
 
 
 if st.button("SCAN 100 KOIN OKX LIVE", type="primary",
