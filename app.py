@@ -1924,6 +1924,79 @@ def okx_simulate_backtest(
 
     return pd.DataFrame(trades)
     
+def okx_simulate_backtest(merged, target_r=1.5):
+
+    # Isi fungsi simulator Anda yang sudah ada
+    # Jangan dihapus atau diganti
+
+    return pd.DataFrame(trades)
+
+
+# ===== ANALISIS EQUITY CURVE DAN MAXIMUM DRAWDOWN =====
+
+def okx_analyze_equity(trades, initial_balance=100):
+
+    df = trades.copy()
+
+    if df.empty:
+        return df, {
+            "Saldo Akhir": initial_balance,
+            "Total Return (%)": 0,
+            "Maximum Drawdown (%)": 0
+        }
+
+    df = df[df["Status"].isin(["TP", "SL"])].copy()
+
+    if df.empty:
+        return df, {
+            "Saldo Akhir": initial_balance,
+            "Total Return (%)": 0,
+            "Maximum Drawdown (%)": 0
+        }
+
+    df["Profit Bersih (%)"] = pd.to_numeric(
+        df["Profit Bersih (%)"],
+        errors="coerce"
+    )
+
+    df = df.dropna(subset=["Profit Bersih (%)"]).copy()
+
+    balance = float(initial_balance)
+    equity_values = []
+
+    for profit in df["Profit Bersih (%)"]:
+        balance *= (1 + float(profit) / 100)
+        equity_values.append(balance)
+
+    df["Saldo"] = equity_values
+    df["Puncak Saldo"] = df["Saldo"].cummax().clip(
+        lower=initial_balance
+    )
+
+    df["Drawdown (%)"] = (
+        (df["Saldo"] - df["Puncak Saldo"])
+        / df["Puncak Saldo"]
+    ) * 100
+
+    saldo_akhir = float(df["Saldo"].iloc[-1])
+
+    total_return = (
+        (saldo_akhir / initial_balance) - 1
+    ) * 100
+
+    maximum_drawdown = abs(
+        float(df["Drawdown (%)"].min())
+    )
+
+    metrics = {
+        "Saldo Akhir": saldo_akhir,
+        "Total Return (%)": total_return,
+        "Maximum Drawdown (%)": maximum_drawdown
+    }
+
+    return df, metrics
+
+    
 
 # ===== MENJALANKAN BACKTEST TP1 DAN TP2 =====
 
