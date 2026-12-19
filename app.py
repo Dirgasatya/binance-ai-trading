@@ -834,7 +834,7 @@ def okx_analyze_performance(trades):
             kalah.mean() if len(kalah) > 0 else 0
         )
     }
-    def okx_prepare_backtest_features(df, timeframe):
+def okx_prepare_backtest_features(df, timeframe):
 
     df = df.copy()
     df = df.sort_values("timestamp").reset_index(drop=True)
