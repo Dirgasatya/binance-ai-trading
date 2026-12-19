@@ -2126,6 +2126,48 @@ if st.button("JALANKAN BACKTEST TP1 DAN TP2", type="primary"):
         st.success("BACKTEST SELESAI")
 
         st.write("Jumlah data historis:", len(merged))
+                # RINGKASAN PERFORMA TP1 DAN TP2
+        st.subheader("RINGKASAN PERFORMA")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.markdown("### TP1 (1,5R)")
+            st.metric(
+                "Win Rate",
+                f"{performa_tp1['Win Rate (%)']:.2f}%"
+            )
+            st.metric(
+                "Profit Factor",
+                f"{performa_tp1['Profit Factor']:.2f}"
+            )
+            st.metric(
+                "Transaksi Menang",
+                performa_tp1["Transaksi Menang"]
+            )
+            st.metric(
+                "Transaksi Kalah",
+                performa_tp1["Transaksi Kalah"]
+            )
+
+        with col2:
+            st.markdown("### TP2 (2,5R)")
+            st.metric(
+                "Win Rate",
+                f"{performa_tp2['Win Rate (%)']:.2f}%"
+            )
+            st.metric(
+                "Profit Factor",
+                f"{performa_tp2['Profit Factor']:.2f}"
+            )
+            st.metric(
+                "Transaksi Menang",
+                performa_tp2["Transaksi Menang"]
+            )
+            st.metric(
+                "Transaksi Kalah",
+                performa_tp2["Transaksi Kalah"]
+            )
 
         st.subheader("Distribusi Sinyal")
         st.write(signals["Sinyal"].value_counts())
