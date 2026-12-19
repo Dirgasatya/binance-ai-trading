@@ -1690,3 +1690,87 @@ if st.button("UJI PENGGABUNGAN 5 TIMEFRAME BTC"):
     except Exception as e:
         st.error("Penggabungan timeframe gagal")
         st.exception(e)
+        
+# ===== MESIN SINYAL HISTORIS BACKTEST =====
+
+def okx_generate_backtest_signals(merged):
+
+    df = merged.copy()
+
+    timeframes = ["15m", "30m", "1H", "4H", "1D"]
+
+    # HITUNG VOTE LONG DAN SHORT
+    df["long_votes"] = sum(
+        (df[f"direction_{tf}"] == "LONG").astype(int)
+        for tf in timeframes
+    )
+
+    df["short_votes"] = sum(
+        (df[f"direction_{tf}"] == "SHORT").astype(int)
+        for tf in timeframes
+    )
+
+    # HITUNG SKOR 5 TIMEFRAME
+    long_points = sum(
+        df[f"long_points_{tf}"].fillna(0)
+        for tf in timeframes
+    )
+
+    short_points = sum(
+        df[f"short_points_{tf}"].fillna(0)
+        for tf in timeframes
+    )
+
+    df["long_score"] = (long_points / 15 * 100).round().astype(int)
+    df["short_score"] = (short_points / 15 * 100).round().astype(int)
+
+    # KONFIRMASI VOLUME
+    df["long_volume"] = sum(
+        (
+            (df[f"volume_ratio_{tf}"] >= 1.2)
+            & (df[f"momentum_pct_{tf}"] > 0)
+        ).astype(int)
+        for tf in timeframes
+    )
+
+    df["short_volume"] = sum(
+        (
+            (df[f"volume_ratio_{tf}"] >= 1.2)
+            & (df[f"momentum_pct_{tf}"] < 0)
+        ).astype(int)
+        for tf in timeframes
+    )
+
+    # KONFIRMASI MOMENTUM
+    df["long_momentum"] = sum(
+        (df[f"momentum_pct_{tf}"] > 0).astype(int)
+        for tf in timeframes
+    )
+
+    df["short_momentum"] = sum(
+        (df[f"momentum_pct_{tf}"] < 0).astype(int)
+        for tf in timeframes
+    )
+
+    # FILTER KONFIRMASI ASLI - TIDAK DIUBAH
+    long_condition = (
+        (df["long_votes"] >= 2)
+        & (df["long_score"] >= 67)
+        & ((df["long_score"] - df["short_score"]) >= 20)
+        & (df["long_volume"] >= 2)
+        & (df["long_momentum"] >= 2)
+    )
+
+    short_condition = (
+        (df["short_votes"] >= 2)
+        & (df["short_score"] >= 67)
+        & ((df["short_score"] - df["long_score"]) >= 20)
+        & (df["short_volume"] >= 2)
+        & (df["short_momentum"] >= 2)
+    )
+
+    df["Sinyal"] = "WAIT"
+    df.loc[long_condition, "Sinyal"] = "LONG"
+    df.loc[short_condition, "Sinyal"] = "SHORT"
+
+    return df
