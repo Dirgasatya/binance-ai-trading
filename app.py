@@ -1775,9 +1775,15 @@ def okx_generate_backtest_signals(merged):
 
     return df
     
-# ===== SIMULASI ENTRY, SL, TP BACKTEST =====
 
-def okx_simulate_backtest(merged, target_r=1.5):
+# ===== SIMULASI BACKTEST DENGAN BIAYA TRANSAKSI =====
+
+def okx_simulate_backtest(
+    merged,
+    target_r=1.5,
+    fee_rate=0.0005,
+    slippage_rate=0.0002
+):
 
     df = merged.copy().reset_index(drop=True)
     trades = []
@@ -1796,11 +1802,17 @@ def okx_simulate_backtest(merged, target_r=1.5):
 
         # ENTRY PADA OPEN CANDLE BERIKUTNYA
         entry_index = i + 1
-        entry = float(df.loc[entry_index, "open"])
+        raw_entry = float(df.loc[entry_index, "open"])
         atr = df.loc[i, "atr_15m"]
 
-        if pd.isna(atr) or atr <= 0 or entry <= 0:
+        if pd.isna(atr) or atr <= 0 or raw_entry <= 0:
             continue
+
+        # SLIPPAGE ENTRY
+        if signal == "LONG":
+            entry = raw_entry * (1 + slippage_rate)
+        else:
+            entry = raw_entry * (1 - slippage_rate)
 
         # MULTIPLIER ATR BALANCED
         atr_percent = (float(atr) / entry) * 100
@@ -1838,21 +1850,28 @@ def okx_simulate_backtest(merged, target_r=1.5):
                 sl_hit = high >= sl
                 tp_hit = low <= tp
 
-            # JIKA SL DAN TP TERSENTUH BERSAMA
-            # ASUMSI KONSERVATIF: SL LEBIH DAHULU
+            # ASUMSI KONSERVATIF: SL DIDAHULUKAN
             if sl_hit:
-                exit_price = sl
-                exit_index = j
+                raw_exit = sl
                 status = "SL"
-                break
 
-            if tp_hit:
-                exit_price = tp
-                exit_index = j
+            elif tp_hit:
+                raw_exit = tp
                 status = "TP"
-                break
 
-        # CATAT TRANSAKSI
+            else:
+                continue
+
+            # SLIPPAGE EXIT
+            if signal == "LONG":
+                exit_price = raw_exit * (1 - slippage_rate)
+            else:
+                exit_price = raw_exit * (1 + slippage_rate)
+
+            exit_index = j
+            break
+
+        # HITUNG HASIL TRANSAKSI
         if exit_price is not None:
 
             if signal == "LONG":
@@ -1864,12 +1883,23 @@ def okx_simulate_backtest(merged, target_r=1.5):
                     (entry - exit_price) / entry
                 ) * 100
 
-            next_index = exit_index + 1
+            # FEE ENTRY + EXIT
+            fee_percent = fee_rate * 2 * 100
 
+            # SLIPPAGE SUDAH DIPERHITUNGKAN
+            # DALAM HARGA ENTRY DAN EXIT
+            slippage_percent = slippage_rate * 2 * 100
+
+            net_profit = pnl_percent - fee_percent
+
+            next_index = exit_index + 1
             exit_time = df.loc[exit_index, "close_time"]
 
         else:
             pnl_percent = None
+            fee_percent = None
+            slippage_percent = None
+            net_profit = None
             exit_time = None
 
         trades.append({
@@ -1883,7 +1913,10 @@ def okx_simulate_backtest(merged, target_r=1.5):
             "Harga Exit": exit_price,
             "Waktu Exit": exit_time,
             "Status": status,
-            "Profit (%)": pnl_percent
+            "Profit Kotor (%)": pnl_percent,
+            "Fee (%)": fee_percent,
+            "Estimasi Slippage (%)": slippage_percent,
+            "Profit Bersih (%)": net_profit
         })
 
         if exit_price is None:
