@@ -1890,3 +1890,38 @@ def okx_simulate_backtest(merged, target_r=1.5):
             break
 
     return pd.DataFrame(trades)
+    
+# ===== MENJALANKAN BACKTEST TP1 DAN TP2 =====
+
+st.divider()
+st.subheader("HASIL BACKTEST OKX")
+
+if st.button("JALANKAN BACKTEST TP1 DAN TP2", type="primary"):
+
+    try:
+        signals = okx_generate_backtest_signals(merged)
+
+        hasil_tp1 = okx_simulate_backtest(
+            signals,
+            target_r=1.5
+        )
+
+        hasil_tp2 = okx_simulate_backtest(
+            signals,
+            target_r=2.5
+        )
+
+        st.success("BACKTEST SELESAI")
+
+        st.write("Jumlah sinyal:")
+        st.write(signals["Sinyal"].value_counts())
+
+        st.subheader("Hasil TP1 (1,5R)")
+        st.dataframe(hasil_tp1, use_container_width=True)
+
+        st.subheader("Hasil TP2 (2,5R)")
+        st.dataframe(hasil_tp2, use_container_width=True)
+
+    except Exception as e:
+        st.error("Backtest gagal dijalankan")
+        st.exception(e)
