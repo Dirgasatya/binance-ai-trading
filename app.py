@@ -720,64 +720,66 @@ def okx_get_historical_candles(
     )
 
     return df
-    def okx_get_top_100_symbols():
-        instruments_url = "https://www.okx.com/api/v5/public/instruments"
+
+
+def okx_get_top_100_symbols():
+    instruments_url = "https://www.okx.com/api/v5/public/instruments"
     
-        instruments_response = requests.get(
-            instruments_url,
-            params={"instType": "SWAP"},
-            timeout=20
-        )
-        instruments_response.raise_for_status()
-        instruments_result = instruments_response.json()
+    instruments_response = requests.get(
+        instruments_url,
+        params={"instType": "SWAP"},
+        timeout=20
+    )
+    instruments_response.raise_for_status()
+    instruments_result = instruments_response.json()
     
-        if instruments_result.get("code") != "0":
-            raise Exception("Gagal mengambil instrumen OKX")
+    if instruments_result.get("code") != "0":
+        raise Exception("Gagal mengambil instrumen OKX")
     
-        active_symbols = {
-            item["instId"]
-            for item in instruments_result.get("data", [])
-            if item.get("settleCcy") == "USDT"
-            and item.get("state") == "live"
-        }
+    active_symbols = {
+        item["instId"]
+        for item in instruments_result.get("data", [])
+        if item.get("settleCcy") == "USDT"
+        and item.get("state") == "live"
+    }
     
-        tickers_url = "https://www.okx.com/api/v5/market/tickers"
+    tickers_url = "https://www.okx.com/api/v5/market/tickers"
     
-        tickers_response = requests.get(
-            tickers_url,
-            params={"instType": "SWAP"},
-            timeout=20
-        )
-        tickers_response.raise_for_status()
-        tickers_result = tickers_response.json()
+    tickers_response = requests.get(
+        tickers_url,
+        params={"instType": "SWAP"},
+        timeout=20
+    )
+    tickers_response.raise_for_status()
+    tickers_result = tickers_response.json()
     
-        if tickers_result.get("code") != "0":
-            raise Exception("Gagal mengambil ticker OKX")
+    if tickers_result.get("code") != "0":
+        raise Exception("Gagal mengambil ticker OKX")
     
-        ranked_coins = []
+    ranked_coins = []
     
-        for item in tickers_result.get("data", []):
-            symbol = item.get("instId", "")
+    for item in tickers_result.get("data", []):
+        symbol = item.get("instId", "")
     
-            if symbol not in active_symbols:
-                continue
+        if symbol not in active_symbols:
+            continue
     
-            try:
-                price = float(item.get("last", 0))
-                volume_base = float(item.get("volCcy24h", 0))
-                volume_usdt = price * volume_base
-            except (TypeError, ValueError):
-                continue
+        try:
+            price = float(item.get("last", 0))
+            volume_base = float(item.get("volCcy24h", 0))
+            volume_usdt = price * volume_base
+        except (TypeError, ValueError):
+            continue
     
-            if price > 0 and volume_usdt > 0:
-                ranked_coins.append((symbol, volume_usdt))
+        if price > 0 and volume_usdt > 0:
+            ranked_coins.append((symbol, volume_usdt))
     
-        ranked_coins.sort(
-            key=lambda x: x[1],
-            reverse=True
-        )
+    ranked_coins.sort(
+        key=lambda x: x[1],
+        reverse=True
+    )
     
-        return [item[0] for item in ranked_coins[:100]]
+    return [item[0] for item in ranked_coins[:100]]
     
     
 def okx_backtest_one_symbol(symbol):
