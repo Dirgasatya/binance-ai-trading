@@ -2053,15 +2053,15 @@ if st.button("JALANKAN BACKTEST TP1 DAN TP2", type="primary"):
         )
         # ===== ANALISIS EQUITY CURVE DAN MDD =====
 
-hasil_tp1, metrik_tp1 = okx_analyze_equity(
-    hasil_tp1,
-    initial_balance=100
-)
+        hasil_tp1, metrik_tp1 = okx_analyze_equity(
+            hasil_tp1,
+            initial_balance=100
+        )
 
-hasil_tp2, metrik_tp2 = okx_analyze_equity(
-    hasil_tp2,
-    initial_balance=100
-)
+        hasil_tp2, metrik_tp2 = okx_analyze_equity(
+            hasil_tp2,
+            initial_balance=100
+        )
 
         progress.empty()
         status.empty()
