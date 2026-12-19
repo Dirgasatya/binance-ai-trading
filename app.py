@@ -720,6 +720,93 @@ def okx_get_historical_candles(
     )
 
     return df
+    
+def okx_backtest_one_symbol(symbol):
+
+    timeframes = ["15m", "30m", "1H", "4H", "1D"]
+
+    jumlah = {
+        "15m": 3000,
+        "30m": 3000,
+        "1H": 1200,
+        "4H": 1200,
+        "1D": 1200
+    }
+
+    dataframes = {}
+
+    # AMBIL DATA HISTORIS 5 TIMEFRAME
+    for timeframe in timeframes:
+
+        df = okx_get_historical_candles(
+            symbol,
+            timeframe,
+            total_candles=jumlah[timeframe]
+        )
+
+        if df is None or len(df) < 50:
+            raise Exception(
+                f"Data {timeframe} tidak mencukupi"
+            )
+
+        dataframes[timeframe] = (
+            okx_prepare_backtest_features(
+                df,
+                timeframe
+            )
+        )
+
+    # GABUNGKAN 5 TIMEFRAME
+    merged = okx_merge_backtest_timeframes(
+        dataframes
+    )
+
+    if merged.empty:
+        raise Exception("Data gabungan kosong")
+
+    # BENTUK SINYAL
+    signals = okx_generate_backtest_signals(
+        merged
+    )
+
+    # SIMULASI TP1
+    hasil_tp1 = okx_simulate_backtest(
+        signals,
+        target_r=1.5
+    )
+
+    # SIMULASI TP2
+    hasil_tp2 = okx_simulate_backtest(
+        signals,
+        target_r=2.5
+    )
+
+    # TAMBAHKAN IDENTITAS KOIN
+    hasil_tp1["Koin"] = symbol
+    hasil_tp2["Koin"] = symbol
+
+    # ANALISIS PERFORMA
+    performa_tp1 = okx_analyze_performance(
+        hasil_tp1
+    )
+
+    performa_tp2 = okx_analyze_performance(
+        hasil_tp2
+    )
+
+    return {
+        "Koin": symbol,
+        "Jumlah Data": len(merged),
+        "Jumlah Sinyal": int(
+            signals["Sinyal"].isin(
+                ["LONG", "SHORT"]
+            ).sum()
+        ),
+        "TP1": performa_tp1,
+        "TP2": performa_tp2,
+        "Hasil TP1": hasil_tp1,
+        "Hasil TP2": hasil_tp2
+    }
 
 
 
