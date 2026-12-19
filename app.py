@@ -2148,6 +2148,62 @@ def okx_analyze_performance(trades):
             kalah.mean() if len(kalah) > 0 else 0
         )
     }
+    # ===== ANALISIS PERFORMA KATEGORI TIMEFRAME =====
+
+def okx_analyze_timeframe_category(trades):
+
+    if trades.empty:
+        return pd.DataFrame()
+
+    df = trades[
+        trades["Status"].isin(["TP", "SL"])
+    ].copy()
+
+    hasil = []
+
+    for kategori in ["KUAT", "SEDANG", "MINIMAL"]:
+
+        data = df[
+            df["Kategori TF"] == kategori
+        ].copy()
+
+        profit = pd.to_numeric(
+            data["Profit Bersih (%)"],
+            errors="coerce"
+        ).dropna()
+
+        menang = profit[profit > 0]
+        kalah = profit[profit < 0]
+
+        total_profit = menang.sum()
+        total_loss = abs(kalah.sum())
+
+        if total_loss > 0:
+            profit_factor = total_profit / total_loss
+        elif total_profit > 0:
+            profit_factor = float("inf")
+        else:
+            profit_factor = 0
+
+        hasil.append({
+            "Kategori TF": kategori,
+            "Total Transaksi": len(profit),
+            "Menang": len(menang),
+            "Kalah": len(kalah),
+            "Win Rate (%)": (
+                len(menang) / len(profit) * 100
+                if len(profit) > 0 else 0
+            ),
+            "Profit Factor": profit_factor,
+            "Rata-rata Profit (%)": (
+                menang.mean() if len(menang) > 0 else 0
+            ),
+            "Rata-rata Loss (%)": (
+                kalah.mean() if len(kalah) > 0 else 0
+            )
+        })
+
+    return pd.DataFrame(hasil)
 
     
 
