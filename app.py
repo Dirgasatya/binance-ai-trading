@@ -1891,6 +1891,7 @@ def okx_simulate_backtest(merged, target_r=1.5):
 
     return pd.DataFrame(trades)
     
+
 # ===== MENJALANKAN BACKTEST TP1 DAN TP2 =====
 
 st.divider()
@@ -1899,27 +1900,75 @@ st.subheader("HASIL BACKTEST OKX")
 if st.button("JALANKAN BACKTEST TP1 DAN TP2", type="primary"):
 
     try:
+        timeframes = ["15m", "30m", "1H", "4H", "1D"]
+
+        jumlah = {
+            "15m": 3000,
+            "30m": 3000,
+            "1H": 1200,
+            "4H": 1200,
+            "1D": 1200
+        }
+
+        dataframes = {}
+
+        progress = st.progress(0)
+        status = st.empty()
+
+        # AMBIL DATA HISTORIS 5 TIMEFRAME
+        for i, timeframe in enumerate(timeframes):
+
+            status.write(f"Mengambil data {timeframe}...")
+
+            df = okx_get_historical_candles(
+                "BTC-USDT-SWAP",
+                timeframe,
+                total_candles=jumlah[timeframe]
+            )
+
+            dataframes[timeframe] = okx_prepare_backtest_features(
+                df,
+                timeframe
+            )
+
+            progress.progress((i + 1) / len(timeframes))
+
+        # GABUNGKAN 5 TIMEFRAME
+        status.write("Menggabungkan data timeframe...")
+
+        merged = okx_merge_backtest_timeframes(dataframes)
+
+        # BENTUK SINYAL HISTORIS
         signals = okx_generate_backtest_signals(merged)
 
+        # SIMULASI TP1
         hasil_tp1 = okx_simulate_backtest(
             signals,
             target_r=1.5
         )
 
+        # SIMULASI TP2
         hasil_tp2 = okx_simulate_backtest(
             signals,
             target_r=2.5
         )
 
+        progress.empty()
+        status.empty()
+
         st.success("BACKTEST SELESAI")
 
-        st.write("Jumlah sinyal:")
+        st.write("Jumlah data historis:", len(merged))
+
+        st.subheader("Distribusi Sinyal")
         st.write(signals["Sinyal"].value_counts())
 
         st.subheader("Hasil TP1 (1,5R)")
+        st.write("Jumlah transaksi:", len(hasil_tp1))
         st.dataframe(hasil_tp1, use_container_width=True)
 
         st.subheader("Hasil TP2 (2,5R)")
+        st.write("Jumlah transaksi:", len(hasil_tp2))
         st.dataframe(hasil_tp2, use_container_width=True)
 
     except Exception as e:
