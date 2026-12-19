@@ -2204,6 +2204,63 @@ def okx_analyze_timeframe_category(trades):
         })
 
     return pd.DataFrame(hasil)
+    
+# ===== ANALISIS JUMLAH TIMEFRAME SEARAH =====
+
+def okx_analyze_timeframe_alignment(trades):
+
+    if trades.empty:
+        return pd.DataFrame()
+
+    df = trades[
+        trades["Status"].isin(["TP", "SL"])
+    ].copy()
+
+    hasil = []
+
+    for jumlah_tf in [2, 3, 4, 5]:
+
+        data = df[
+            df["TF Searah"] == jumlah_tf
+        ].copy()
+
+        profit = pd.to_numeric(
+            data["Profit Bersih (%)"],
+            errors="coerce"
+        ).dropna()
+
+        menang = profit[profit > 0]
+        kalah = profit[profit < 0]
+
+        total_profit = menang.sum()
+        total_loss = abs(kalah.sum())
+
+        if total_loss > 0:
+            profit_factor = total_profit / total_loss
+        elif total_profit > 0:
+            profit_factor = float("inf")
+        else:
+            profit_factor = 0
+
+        hasil.append({
+            "Timeframe Searah": f"{jumlah_tf}/5",
+            "Total Transaksi": len(profit),
+            "Menang": len(menang),
+            "Kalah": len(kalah),
+            "Win Rate (%)": (
+                len(menang) / len(profit) * 100
+                if len(profit) > 0 else 0
+            ),
+            "Profit Factor": profit_factor,
+            "Rata-rata Profit (%)": (
+                menang.mean() if len(menang) > 0 else 0
+            ),
+            "Rata-rata Loss (%)": (
+                kalah.mean() if len(kalah) > 0 else 0
+            )
+        })
+
+    return pd.DataFrame(hasil)
 
     
 
