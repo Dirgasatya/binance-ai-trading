@@ -807,6 +807,176 @@ def okx_backtest_one_symbol(symbol):
         "Hasil TP1": hasil_tp1,
         "Hasil TP2": hasil_tp2
     }
+    
+if st.button(
+    "JALANKAN BACKTEST 100 KOIN OKX",
+    type="primary",
+    use_container_width=True
+):
+
+    hasil_semua = []
+    semua_tp1 = []
+    semua_tp2 = []
+    koin_gagal = []
+
+    progress = st.progress(0)
+    status = st.empty()
+
+    try:
+        symbols = okx_get_top_100_symbols()
+
+        if not symbols:
+            st.error("Daftar koin OKX kosong.")
+            st.stop()
+
+        st.info(
+            f"Memulai backtest untuk {len(symbols)} koin."
+        )
+
+        for i, symbol in enumerate(symbols):
+
+            status.write(
+                f"Menguji {symbol} "
+                f"({i + 1}/{len(symbols)})"
+            )
+
+            try:
+                hasil = okx_backtest_one_symbol(
+                    symbol
+                )
+
+                hasil_semua.append(hasil)
+
+                if not hasil["Hasil TP1"].empty:
+                    semua_tp1.append(
+                        hasil["Hasil TP1"]
+                    )
+
+                if not hasil["Hasil TP2"].empty:
+                    semua_tp2.append(
+                        hasil["Hasil TP2"]
+                    )
+
+            except Exception as e:
+                koin_gagal.append({
+                    "Koin": symbol,
+                    "Kesalahan": str(e)
+                })
+
+            progress.progress(
+                (i + 1) / len(symbols)
+            )
+
+            time.sleep(0.2)
+
+        # GABUNGKAN SEMUA TRANSAKSI
+        gabungan_tp1 = (
+            pd.concat(semua_tp1, ignore_index=True)
+            if semua_tp1
+            else pd.DataFrame()
+        )
+
+        gabungan_tp2 = (
+            pd.concat(semua_tp2, ignore_index=True)
+            if semua_tp2
+            else pd.DataFrame()
+        )
+
+        # RINGKASAN SETIAP KOIN
+        ringkasan = []
+
+        for item in hasil_semua:
+
+            ringkasan.append({
+                "Koin": item["Koin"],
+                "Jumlah Data": item["Jumlah Data"],
+                "Jumlah Sinyal": item["Jumlah Sinyal"],
+                "Transaksi TP1": item["TP1"]["Total Transaksi"],
+                "Win Rate TP1": item["TP1"]["Win Rate (%)"],
+                "Profit Factor TP1": item["TP1"]["Profit Factor"],
+                "Transaksi TP2": item["TP2"]["Total Transaksi"],
+                "Win Rate TP2": item["TP2"]["Win Rate (%)"],
+                "Profit Factor TP2": item["TP2"]["Profit Factor"]
+            })
+
+        df_ringkasan = pd.DataFrame(ringkasan)
+
+        if not df_ringkasan.empty:
+
+            df_ringkasan = df_ringkasan.sort_values(
+                "Profit Factor TP2",
+                ascending=False
+            ).reset_index(drop=True)
+
+        # HASIL KESELURUHAN
+        performa_gabungan_tp1 = (
+            okx_analyze_performance(gabungan_tp1)
+        )
+
+        performa_gabungan_tp2 = (
+            okx_analyze_performance(gabungan_tp2)
+        )
+
+        progress.empty()
+        status.empty()
+
+        st.success(
+            f"BACKTEST SELESAI: "
+            f"{len(hasil_semua)} berhasil, "
+            f"{len(koin_gagal)} gagal."
+        )
+
+        st.subheader("PERFORMA KESELURUHAN 100 KOIN")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.markdown("### TP1 - 1,5R")
+            st.json(performa_gabungan_tp1)
+
+        with col2:
+            st.markdown("### TP2 - 2,5R")
+            st.json(performa_gabungan_tp2)
+
+        st.subheader("PERINGKAT PERFORMA 100 KOIN")
+
+        st.dataframe(
+            df_ringkasan,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.subheader("SELURUH TRANSAKSI TP1")
+        st.dataframe(
+            gabungan_tp1,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.subheader("SELURUH TRANSAKSI TP2")
+        st.dataframe(
+            gabungan_tp2,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        if koin_gagal:
+
+            st.subheader("DAFTAR KOIN GAGAL")
+
+            st.dataframe(
+                pd.DataFrame(koin_gagal),
+                use_container_width=True,
+                hide_index=True
+            )
+
+    except Exception as e:
+
+        progress.empty()
+        status.empty()
+
+        st.error("Backtest 100 koin gagal.")
+        st.exception(e)
 
 
 
