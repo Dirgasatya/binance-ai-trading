@@ -2116,6 +2116,9 @@ if st.button("JALANKAN BACKTEST TP1 DAN TP2", type="primary"):
             hasil_tp2,
             initial_balance=100
         )
+        # ANALISIS PERFORMA TP1 DAN TP2
+        performa_tp1 = okx_analyze_performance(hasil_tp1)
+        performa_tp2 = okx_analyze_performance(hasil_tp2)
 
         progress.empty()
         status.empty()
