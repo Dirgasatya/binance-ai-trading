@@ -1769,9 +1769,55 @@ def okx_generate_backtest_signals(merged):
         & (df["short_momentum"] >= 2)
     )
 
-    df["Sinyal"] = "WAIT"
+        df["Sinyal"] = "WAIT"
     df.loc[long_condition, "Sinyal"] = "LONG"
     df.loc[short_condition, "Sinyal"] = "SHORT"
+
+    # ===== EVALUASI KESEARAHAN TIMEFRAME =====
+
+    df["TF Searah"] = 0
+
+    for tf in timeframes:
+        df["TF Searah"] += (
+            (df[f"direction_{tf}"] == df["Sinyal"])
+            & (df["Sinyal"].isin(["LONG", "SHORT"]))
+        ).astype(int)
+
+    # KONFIRMASI TIMEFRAME BESAR
+    df["Konfirmasi 4H"] = (
+        df["direction_4H"] == df["Sinyal"]
+    ) & df["Sinyal"].isin(["LONG", "SHORT"])
+
+    df["Konfirmasi 1D"] = (
+        df["direction_1D"] == df["Sinyal"]
+    ) & df["Sinyal"].isin(["LONG", "SHORT"])
+
+    # SEMUA TIMEFRAME SEARAH
+    df["Semua TF Searah"] = (
+        (df["TF Searah"] == 5)
+        & df["Sinyal"].isin(["LONG", "SHORT"])
+    )
+
+    # KATEGORI KONFIRMASI
+    df["Kategori TF"] = "WAIT"
+
+    df.loc[
+        (df["Sinyal"].isin(["LONG", "SHORT"]))
+        & (df["TF Searah"] >= 4),
+        "Kategori TF"
+    ] = "KUAT"
+
+    df.loc[
+        (df["Sinyal"].isin(["LONG", "SHORT"]))
+        & (df["TF Searah"] == 3),
+        "Kategori TF"
+    ] = "SEDANG"
+
+    df.loc[
+        (df["Sinyal"].isin(["LONG", "SHORT"]))
+        & (df["TF Searah"] == 2),
+        "Kategori TF"
+    ] = "MINIMAL"
 
     return df
     
