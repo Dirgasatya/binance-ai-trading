@@ -1948,7 +1948,7 @@ def okx_simulate_backtest(
             net_profit = None
             exit_time = None
 
-                trades.append({
+        trades.append({
             "Sinyal": signal,
             "Waktu Sinyal": df.loc[i, "close_time"],
             "Waktu Entry": df.loc[entry_index, "timestamp"],
