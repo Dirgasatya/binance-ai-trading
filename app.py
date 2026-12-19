@@ -781,7 +781,59 @@ def okx_get_top_100_symbols():
     
     return [item[0] for item in ranked_coins[:100]]
     
-    
+# ===== ANALISIS PERFORMA BACKTEST =====
+
+def okx_analyze_performance(trades):
+
+    if trades.empty:
+        return {
+            "Total Transaksi": 0,
+            "Transaksi Menang": 0,
+            "Transaksi Kalah": 0,
+            "Win Rate (%)": 0,
+            "Profit Factor": 0,
+            "Rata-rata Profit (%)": 0,
+            "Rata-rata Loss (%)": 0
+        }
+
+    df = trades[
+        trades["Status"].isin(["TP", "SL"])
+    ].copy()
+
+    profit = pd.to_numeric(
+        df["Profit Bersih (%)"],
+        errors="coerce"
+    ).dropna()
+
+    menang = profit[profit > 0]
+    kalah = profit[profit < 0]
+
+    total_profit = menang.sum()
+    total_loss = abs(kalah.sum())
+
+    if total_loss > 0:
+        profit_factor = total_profit / total_loss
+    elif total_profit > 0:
+        profit_factor = float("inf")
+    else:
+        profit_factor = 0
+
+    return {
+        "Total Transaksi": len(profit),
+        "Transaksi Menang": len(menang),
+        "Transaksi Kalah": len(kalah),
+        "Win Rate (%)": (
+            len(menang) / len(profit) * 100
+            if len(profit) > 0 else 0
+        ),
+        "Profit Factor": profit_factor,
+        "Rata-rata Profit (%)": (
+            menang.mean() if len(menang) > 0 else 0
+        ),
+        "Rata-rata Loss (%)": (
+            kalah.mean() if len(kalah) > 0 else 0
+        )
+    }    
 def okx_backtest_one_symbol(symbol):
 
     timeframes = ["15m", "30m", "1H", "4H", "1D"]
@@ -2298,113 +2350,7 @@ def okx_analyze_equity(trades, initial_balance=100):
     }
 
     return df, metrics
-    # ===== ANALISIS PERFORMA BACKTEST =====
 
-def okx_analyze_performance(trades):
-
-    if trades.empty:
-        return {
-            "Total Transaksi": 0,
-            "Transaksi Menang": 0,
-            "Transaksi Kalah": 0,
-            "Win Rate (%)": 0,
-            "Profit Factor": 0,
-            "Rata-rata Profit (%)": 0,
-            "Rata-rata Loss (%)": 0
-        }
-
-    df = trades[
-        trades["Status"].isin(["TP", "SL"])
-    ].copy()
-
-    profit = pd.to_numeric(
-        df["Profit Bersih (%)"],
-        errors="coerce"
-    ).dropna()
-
-    menang = profit[profit > 0]
-    kalah = profit[profit < 0]
-
-    total_profit = menang.sum()
-    total_loss = abs(kalah.sum())
-
-    if total_loss > 0:
-        profit_factor = total_profit / total_loss
-    elif total_profit > 0:
-        profit_factor = float("inf")
-    else:
-        profit_factor = 0
-
-    return {
-        "Total Transaksi": len(profit),
-        "Transaksi Menang": len(menang),
-        "Transaksi Kalah": len(kalah),
-        "Win Rate (%)": (
-            len(menang) / len(profit) * 100
-            if len(profit) > 0 else 0
-        ),
-        "Profit Factor": profit_factor,
-        "Rata-rata Profit (%)": (
-            menang.mean() if len(menang) > 0 else 0
-        ),
-        "Rata-rata Loss (%)": (
-            kalah.mean() if len(kalah) > 0 else 0
-        )
-    }
-    
-# ===== ANALISIS PERFORMA BACKTEST =====
-
-def okx_analyze_performance(trades):
-
-    if trades.empty:
-        return {
-            "Total Transaksi": 0,
-            "Transaksi Menang": 0,
-            "Transaksi Kalah": 0,
-            "Win Rate (%)": 0,
-            "Profit Factor": 0,
-            "Rata-rata Profit (%)": 0,
-            "Rata-rata Loss (%)": 0
-        }
-
-    df = trades[
-        trades["Status"].isin(["TP", "SL"])
-    ].copy()
-
-    profit = pd.to_numeric(
-        df["Profit Bersih (%)"],
-        errors="coerce"
-    ).dropna()
-
-    menang = profit[profit > 0]
-    kalah = profit[profit < 0]
-
-    total_profit = menang.sum()
-    total_loss = abs(kalah.sum())
-
-    if total_loss > 0:
-        profit_factor = total_profit / total_loss
-    elif total_profit > 0:
-        profit_factor = float("inf")
-    else:
-        profit_factor = 0
-
-    return {
-        "Total Transaksi": len(profit),
-        "Transaksi Menang": len(menang),
-        "Transaksi Kalah": len(kalah),
-        "Win Rate (%)": (
-            len(menang) / len(profit) * 100
-            if len(profit) > 0 else 0
-        ),
-        "Profit Factor": profit_factor,
-        "Rata-rata Profit (%)": (
-            menang.mean() if len(menang) > 0 else 0
-        ),
-        "Rata-rata Loss (%)": (
-            kalah.mean() if len(kalah) > 0 else 0
-        )
-    }
     # ===== ANALISIS PERFORMA KATEGORI TIMEFRAME =====
 
 def okx_analyze_timeframe_category(trades):
