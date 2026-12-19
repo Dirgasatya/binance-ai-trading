@@ -1769,7 +1769,7 @@ def okx_generate_backtest_signals(merged):
         & (df["short_momentum"] >= 2)
     )
 
-        df["Sinyal"] = "WAIT"
+    df["Sinyal"] = "WAIT"
     df.loc[long_condition, "Sinyal"] = "LONG"
     df.loc[short_condition, "Sinyal"] = "SHORT"
 
