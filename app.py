@@ -2361,6 +2361,79 @@ if st.button("JALANKAN BACKTEST TP1 DAN TP2", type="primary"):
             hasil_tp2
         )
         
+        # ===== UJI KONSISTENSI DUA PERIODE =====
+
+        # Pastikan data berurutan berdasarkan waktu
+        signals = signals.sort_values(
+            "close_time"
+        ).reset_index(drop=True)
+
+        periode_awal, periode_akhir = (
+            okx_split_backtest_periods(
+                signals,
+                train_ratio=0.70
+            )
+        )
+
+        # SIMULASI PERIODE AWAL
+        awal_tp1 = okx_simulate_backtest(
+            periode_awal,
+            target_r=1.5
+        )
+
+        awal_tp2 = okx_simulate_backtest(
+            periode_awal,
+            target_r=2.5
+        )
+
+        # SIMULASI PERIODE AKHIR
+        akhir_tp1 = okx_simulate_backtest(
+            periode_akhir,
+            target_r=1.5
+        )
+
+        akhir_tp2 = okx_simulate_backtest(
+            periode_akhir,
+            target_r=2.5
+        )
+
+        # ANALISIS PERFORMA
+        performa_awal_tp1 = okx_analyze_performance(
+            awal_tp1
+        )
+
+        performa_awal_tp2 = okx_analyze_performance(
+            awal_tp2
+        )
+
+        performa_akhir_tp1 = okx_analyze_performance(
+            akhir_tp1
+        )
+
+        performa_akhir_tp2 = okx_analyze_performance(
+            akhir_tp2
+        )
+
+        # TAMPILKAN HASIL
+        st.subheader("UJI KONSISTENSI STRATEGI")
+
+        st.markdown("### Periode Awal - 70% Data")
+
+        st.write("TP1")
+        st.json(performa_awal_tp1)
+
+        st.write("TP2")
+        st.json(performa_awal_tp2)
+
+        st.markdown("### Periode Akhir - 30% Data")
+
+        st.write("TP1")
+        st.json(performa_akhir_tp1)
+
+        st.write("TP2")
+        st.json(performa_akhir_tp2)
+
+        
         st.subheader("ANALISIS JUMLAH TIMEFRAME SEARAH")
         
         st.markdown("### TP1 - Target 1,5R")
