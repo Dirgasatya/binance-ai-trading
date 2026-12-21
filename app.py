@@ -1536,7 +1536,7 @@ if st.button(
         if not df_ringkasan.empty:
 
             df_ringkasan = df_ringkasan.sort_values(
-                "Profit Factor TP2",
+                "PF Validasi TP2",
                 ascending=False
             ).reset_index(drop=True)
 
