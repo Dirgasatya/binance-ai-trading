@@ -1522,31 +1522,41 @@ if st.button(
 
         
         
-        for item in hasil_semua:
         
-            v = item["Validasi 70:30"]
-        
-            ringkasan.append({
-                "Koin": item["Koin"],
-                "Jumlah Data": item["Jumlah Data"],
-                "Jumlah Sinyal": item["Jumlah Sinyal"],
-        
-                # TP1
-                "Transaksi Training TP1": v["Training TP1"]["Total Transaksi"],
-                "Transaksi Validasi TP1": v["Validasi TP1"]["Total Transaksi"],
-                "PF Training TP1": v["Training TP1"]["Profit Factor"],
-                "PF Validasi TP1": v["Validasi TP1"]["Profit Factor"],
-                "WR Training TP1": v["Training TP1"]["Win Rate (%)"],
-                "WR Validasi TP1": v["Validasi TP1"]["Win Rate (%)"],
-        
-                # TP2
-                "Transaksi Training TP2": v["Training TP2"]["Total Transaksi"],
-                "Transaksi Validasi TP2": v["Validasi TP2"]["Total Transaksi"],
-                "PF Training TP2": v["Training TP2"]["Profit Factor"],
-                "PF Validasi TP2": v["Validasi TP2"]["Profit Factor"],
-                "WR Training TP2": v["Training TP2"]["Win Rate (%)"],
-                "WR Validasi TP2": v["Validasi TP2"]["Win Rate (%)"]
-            })
+for item in hasil_semua:
+
+    v = item["Validasi 70:30"]
+
+    ringkasan.append({
+        "Koin": item["Koin"],
+        "Jumlah Data": item["Jumlah Data"],
+        "Jumlah Sinyal": item["Jumlah Sinyal"],
+
+        # TP1
+        "Transaksi Training TP1": v["Training TP1"]["Total Transaksi"],
+        "Transaksi Validasi TP1": v["Validasi TP1"]["Total Transaksi"],
+        "PF Training TP1": v["Training TP1"]["Profit Factor"],
+        "PF Validasi TP1": v["Validasi TP1"]["Profit Factor"],
+        "WR Training TP1": v["Training TP1"]["Win Rate (%)"],
+        "WR Validasi TP1": v["Validasi TP1"]["Win Rate (%)"],
+
+        # MDD TP1
+        "MDD Training TP1": v["MDD Training TP1"],
+        "MDD Validasi TP1": v["MDD Validasi TP1"],
+
+        # TP2
+        "Transaksi Training TP2": v["Training TP2"]["Total Transaksi"],
+        "Transaksi Validasi TP2": v["Validasi TP2"]["Total Transaksi"],
+        "PF Training TP2": v["Training TP2"]["Profit Factor"],
+        "PF Validasi TP2": v["Validasi TP2"]["Profit Factor"],
+        "WR Training TP2": v["Training TP2"]["Win Rate (%)"],
+        "WR Validasi TP2": v["Validasi TP2"]["Win Rate (%)"],
+
+        # MDD TP2
+        "MDD Training TP2": v["MDD Training TP2"],
+        "MDD Validasi TP2": v["MDD Validasi TP2"]
+    })
+
 
 
 
