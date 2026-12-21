@@ -1339,6 +1339,12 @@ def okx_validate_70_30(signals):
         "Validasi TP2": okx_analyze_performance(
             test_tp2
         ),
+        
+        "MDD Training TP1": equity_train_tp1["Maximum Drawdown (%)"],
+        "MDD Validasi TP1": equity_test_tp1["Maximum Drawdown (%)"],
+        "MDD Training TP2": equity_train_tp2["Maximum Drawdown (%)"],
+        "MDD Validasi TP2": equity_test_tp2["Maximum Drawdown (%)"],
+
 
         "Hasil Training TP1": train_tp1,
         "Hasil Validasi TP1": test_tp1,
