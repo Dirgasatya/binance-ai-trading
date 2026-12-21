@@ -1385,6 +1385,10 @@ def okx_backtest_one_symbol(symbol):
     signals = okx_generate_backtest_signals(
         merged
     )
+    # VALIDASI 70:30
+    validasi = okx_validate_70_30(
+    signals
+    )
 
     # SIMULASI TP1
     hasil_tp1 = okx_simulate_backtest(
@@ -1423,6 +1427,7 @@ def okx_backtest_one_symbol(symbol):
         "TP2": performa_tp2,
         "Hasil TP1": hasil_tp1,
         "Hasil TP2": hasil_tp2
+        "Validasi 70:30": validasi,
     }
     
 if st.button(
