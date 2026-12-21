@@ -1507,19 +1507,29 @@ if st.button(
         # RINGKASAN SETIAP KOIN
         ringkasan = []
 
+        
         for item in hasil_semua:
-
+        
+            v = item["Validasi 70:30"]
+        
             ringkasan.append({
                 "Koin": item["Koin"],
                 "Jumlah Data": item["Jumlah Data"],
                 "Jumlah Sinyal": item["Jumlah Sinyal"],
-                "Transaksi TP1": item["TP1"]["Total Transaksi"],
-                "Win Rate TP1": item["TP1"]["Win Rate (%)"],
-                "Profit Factor TP1": item["TP1"]["Profit Factor"],
-                "Transaksi TP2": item["TP2"]["Total Transaksi"],
-                "Win Rate TP2": item["TP2"]["Win Rate (%)"],
-                "Profit Factor TP2": item["TP2"]["Profit Factor"]
+        
+                "PF Training TP1": v["Training TP1"]["Profit Factor"],
+                "PF Validasi TP1": v["Validasi TP1"]["Profit Factor"],
+        
+                "WR Training TP1": v["Training TP1"]["Win Rate (%)"],
+                "WR Validasi TP1": v["Validasi TP1"]["Win Rate (%)"],
+        
+                "PF Training TP2": v["Training TP2"]["Profit Factor"],
+                "PF Validasi TP2": v["Validasi TP2"]["Profit Factor"],
+        
+                "WR Training TP2": v["Training TP2"]["Win Rate (%)"],
+                "WR Validasi TP2": v["Validasi TP2"]["Win Rate (%)"]
             })
+
 
         df_ringkasan = pd.DataFrame(ringkasan)
 
