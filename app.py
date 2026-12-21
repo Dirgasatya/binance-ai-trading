@@ -1416,19 +1416,19 @@ def okx_backtest_one_symbol(symbol):
     )
 
     return {
-        "Koin": symbol,
-        "Jumlah Data": len(merged),
-        "Jumlah Sinyal": int(
-            signals["Sinyal"].isin(
-                ["LONG", "SHORT"]
-            ).sum()
-        ),
-        "TP1": performa_tp1,
-        "TP2": performa_tp2,
-        "Hasil TP1": hasil_tp1,
-        "Hasil TP2": hasil_tp2
-        "Validasi 70:30": validasi,
-    }
+    "Koin": symbol,
+    "Jumlah Data": len(merged),
+    "Jumlah Sinyal": int(
+        signals["Sinyal"].isin(
+            ["LONG", "SHORT"]
+        ).sum()
+    ),
+    "TP1": performa_tp1,
+    "TP2": performa_tp2,
+    "Hasil TP1": hasil_tp1,
+    "Hasil TP2": hasil_tp2,
+    "Validasi 70:30": validasi
+}
     
 if st.button(
     "JALANKAN BACKTEST 100 KOIN OKX",
