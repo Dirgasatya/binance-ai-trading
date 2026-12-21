@@ -1270,6 +1270,74 @@ def okx_simulate_backtest(
             break
 
     return pd.DataFrame(trades)
+    
+def okx_validate_70_30(signals):
+
+    df = signals.copy()
+
+    # URUTKAN DATA BERDASARKAN WAKTU
+    df = df.sort_values(
+        "close_time"
+    ).reset_index(drop=True)
+
+    if len(df) < 100:
+        raise Exception(
+            "Data tidak cukup untuk validasi 70:30"
+        )
+
+    # BAGI DATA SECARA KRONOLOGIS
+    batas = int(len(df) * 0.70)
+
+    data_train = df.iloc[:batas].copy()
+    data_test = df.iloc[batas:].copy()
+
+    # SIMULASI TP1
+    train_tp1 = okx_simulate_backtest(
+        data_train,
+        target_r=1.5
+    )
+
+    test_tp1 = okx_simulate_backtest(
+        data_test,
+        target_r=1.5
+    )
+
+    # SIMULASI TP2
+    train_tp2 = okx_simulate_backtest(
+        data_train,
+        target_r=2.5
+    )
+
+    test_tp2 = okx_simulate_backtest(
+        data_test,
+        target_r=2.5
+    )
+
+    return {
+        "Jumlah Data Training": len(data_train),
+        "Jumlah Data Validasi": len(data_test),
+
+        "Training TP1": okx_analyze_performance(
+            train_tp1
+        ),
+
+        "Validasi TP1": okx_analyze_performance(
+            test_tp1
+        ),
+
+        "Training TP2": okx_analyze_performance(
+            train_tp2
+        ),
+
+        "Validasi TP2": okx_analyze_performance(
+            test_tp2
+        ),
+
+        "Hasil Training TP1": train_tp1,
+        "Hasil Validasi TP1": test_tp1,
+        "Hasil Training TP2": train_tp2,
+        "Hasil Validasi TP2": test_tp2
+    }
 def okx_backtest_one_symbol(symbol):
 
     timeframes = ["15m", "30m", "1H", "4H", "1D"]
