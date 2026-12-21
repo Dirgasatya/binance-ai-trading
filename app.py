@@ -1312,6 +1312,13 @@ def okx_validate_70_30(signals):
         data_test,
         target_r=2.5
     )
+    
+    # ANALISIS EQUITY DAN MDD
+    _, equity_train_tp1 = okx_analyze_equity(train_tp1)
+    _, equity_test_tp1 = okx_analyze_equity(test_tp1)
+
+    _, equity_train_tp2 = okx_analyze_equity(train_tp2)
+    _, equity_test_tp2 = okx_analyze_equity(test_tp2)
 
     return {
         "Jumlah Data Training": len(data_train),
